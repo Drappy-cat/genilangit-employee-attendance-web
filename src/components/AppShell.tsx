@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useHris } from '@/context/HrisContext';
+import { useTheme } from '@/context/ThemeContext';
 import { getUnverifiedSchedules } from '@/lib/hris-logic';
 import {
   BookIcon,
@@ -17,9 +18,11 @@ import {
   IdCardIcon,
   ListCheckIcon,
   MenuIcon,
+  MoonIcon,
   RefreshIcon,
   ReportDocIcon,
   SidebarCollapseIcon,
+  SunIcon,
 } from '@/components/Icons';
 import { ToastContainer } from '@/components/ToastContainer';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -28,6 +31,7 @@ import { AllModals } from '@/components/AllModals';
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { db, todayIso, mode, openModal, resetSimulationData } = useHris();
+  const { theme, toggleTheme } = useTheme();
   const [clockText, setClockText] = useState<string>('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -93,7 +97,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       label: 'Data Petugas',
       icon: IdCardIcon,
       badge: String(activePetugasCount),
-      badgeTone: 'bg-slate-100 text-slate-800',
+      badgeTone: 'bg-slate-100 text-slate-800 dark:bg-[#162B1F] dark:text-[#F1F5F3]',
     },
     { href: '/jabatan-shift', label: 'Jabatan & Shift', icon: BriefcaseIcon, badge: null, badgeTone: '' },
     {
@@ -101,21 +105,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       label: 'Jadwal Kerja',
       icon: CalendarIcon,
       badge: 'Hari Ini',
-      badgeTone: 'bg-emerald-100 text-emerald-900',
+      badgeTone: 'bg-emerald-100 text-emerald-900 dark:bg-[#0A3622] dark:text-[#A7F3D0]',
     },
     {
       href: '/absensi',
       label: 'Absensi & Kehadiran',
       icon: ClipboardUserIcon,
       badge: `${unverifiedCount} Verif`,
-      badgeTone: 'bg-amber-100 text-amber-900',
+      badgeTone: 'bg-amber-100 text-amber-900 dark:bg-[#2E1E08] dark:text-[#FDE68A]',
     },
     {
       href: '/penugasan',
       label: 'Distribusi Penugasan',
       icon: ListCheckIcon,
       badge: String(pendingTasksCount),
-      badgeTone: 'bg-rose-100 text-rose-900',
+      badgeTone: 'bg-rose-100 text-rose-900 dark:bg-[#3B0D18] dark:text-[#FECDD3]',
     },
   ];
 
@@ -127,28 +131,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const renderSidebar = (isMobileDrawer: boolean) => {
     const collapsed = !isMobileDrawer && sidebarCollapsed;
     return (
-      <div className="flex flex-col h-full bg-white">
+      <div className="flex flex-col h-full bg-white dark:bg-[#102017]">
         <div
-          className={`px-4 py-4 border-b border-[#e2e7e2] flex items-center ${
+          className={`px-4 py-4 border-b border-[#e2e7e2] dark:border-[#234230] flex items-center ${
             collapsed ? 'justify-center' : 'justify-between gap-3'
           }`}
         >
           <div className={`flex items-center gap-3 min-w-0 ${collapsed ? 'sr-only' : ''}`}>
-            <div className="w-9 h-9 rounded-lg bg-forest-950 text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-forest-950 dark:bg-forest-700 text-white flex items-center justify-center shrink-0">
               <GenilangitPineMark className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <p className="font-bold text-slate-900 text-sm leading-tight truncate">
+              <p className="font-bold text-slate-900 dark:text-[#F1F5F3] text-sm leading-tight truncate">
                 GENILANGIT HRIS
               </p>
-              <p className="text-[11px] text-slate-600 font-medium truncate">
+              <p className="text-[11px] text-slate-600 dark:text-[#B7C9BE] font-medium truncate">
                 Administrasi SDM Wisata
               </p>
             </div>
           </div>
 
           {collapsed && (
-            <div className="w-9 h-9 rounded-lg bg-forest-950 text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-forest-950 dark:bg-forest-700 text-white flex items-center justify-center shrink-0">
               <GenilangitPineMark className="w-5 h-5" />
             </div>
           )}
@@ -161,7 +165,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 mobileMenuBtnRef.current?.focus();
               }}
               aria-label="Tutup menu navigasi"
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-700 dark:text-[#F1F5F3] hover:bg-slate-100 dark:hover:bg-[#162B1F]"
             >
               <CloseIcon className="w-5 h-5" />
             </button>
@@ -170,7 +174,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <nav aria-label="Navigasi utama" className="flex-1 p-2.5 space-y-1 overflow-y-auto">
           {!collapsed && (
-            <div className="px-3 py-1.5 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+            <div className="px-3 py-1.5 text-[11px] font-bold text-slate-600 dark:text-[#B7C9BE] uppercase tracking-wider">
               Menu Utama
             </div>
           )}
@@ -190,13 +194,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   collapsed ? 'justify-center px-2' : 'gap-3 px-3 py-2'
                 } ${
                   isActive
-                    ? 'bg-forest-950 text-white font-bold'
-                    : 'text-slate-700 font-semibold hover:bg-[#f4f6f4] hover:text-slate-950'
+                    ? 'bg-forest-950 dark:bg-forest-700 text-white font-bold'
+                    : 'text-slate-700 dark:text-[#F1F5F3] font-semibold hover:bg-[#f4f6f4] dark:hover:bg-[#162B1F] hover:text-slate-950'
                 }`}
               >
                 <Icon
                   className={`w-4 h-4 shrink-0 ${
-                    isActive ? 'text-emerald-200' : 'text-slate-600'
+                    isActive ? 'text-emerald-200 dark:text-white' : 'text-slate-600 dark:text-[#B7C9BE]'
                   }`}
                 />
                 {!collapsed && (
@@ -206,7 +210,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <span
                         className={`text-[11px] py-0.5 px-2 rounded-md font-bold shrink-0 tabular-nums ${
                           isActive
-                            ? 'bg-forest-800 text-emerald-100'
+                            ? 'bg-forest-800 dark:bg-forest-900 text-emerald-100'
                             : item.badgeTone
                         }`}
                       >
@@ -220,11 +224,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
 
           {!collapsed ? (
-            <div className="pt-4 px-3 py-1.5 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+            <div className="pt-4 px-3 py-1.5 text-[11px] font-bold text-slate-600 dark:text-[#B7C9BE] uppercase tracking-wider">
               Output & Integrasi
             </div>
           ) : (
-            <div className="my-2 border-t border-[#e2e7e2]" />
+            <div className="my-2 border-t border-[#e2e7e2] dark:border-[#234230]" />
           )}
 
           {outputNav.map((item) => {
@@ -242,13 +246,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   collapsed ? 'justify-center px-2' : 'gap-3 px-3 py-2'
                 } ${
                   isActive
-                    ? 'bg-forest-950 text-white font-bold'
-                    : 'text-slate-700 font-semibold hover:bg-[#f4f6f4] hover:text-slate-950'
+                    ? 'bg-forest-950 dark:bg-forest-700 text-white font-bold'
+                    : 'text-slate-700 dark:text-[#F1F5F3] font-semibold hover:bg-[#f4f6f4] dark:hover:bg-[#162B1F] hover:text-slate-950'
                 }`}
               >
                 <Icon
                   className={`w-4 h-4 shrink-0 ${
-                    isActive ? 'text-emerald-200' : 'text-slate-600'
+                    isActive ? 'text-emerald-200 dark:text-white' : 'text-slate-600 dark:text-[#B7C9BE]'
                   }`}
                 />
                 {!collapsed && <span className="truncate">{item.label}</span>}
@@ -257,17 +261,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </nav>
 
-        <div className="p-2.5 border-t border-[#e2e7e2] bg-[#fafbfa] space-y-2">
+        <div className="p-2.5 border-t border-[#e2e7e2] dark:border-[#234230] bg-[#fafbfa] dark:bg-[#0D1A12] space-y-2">
           <button
             type="button"
             onClick={() => openModal('access-sync')}
             aria-label="Sinkronisasi MS Access"
             title={collapsed ? 'Sinkronisasi MS Access' : undefined}
-            className={`w-full flex items-center justify-center min-h-[44px] rounded-lg bg-white border border-slate-300 text-slate-800 hover:bg-slate-100 text-xs font-bold transition-colors ${
+            className={`w-full flex items-center justify-center min-h-[44px] rounded-lg bg-white dark:bg-[#102017] border border-slate-300 dark:border-[#528066] text-slate-800 dark:text-[#F1F5F3] hover:bg-slate-100 dark:hover:bg-[#162B1F] text-xs font-bold transition-colors ${
               collapsed ? 'px-2' : 'gap-2 px-3'
             }`}
           >
-            <DatabaseIcon className="w-4 h-4 text-forest-800 shrink-0" />
+            <DatabaseIcon className="w-4 h-4 text-forest-800 dark:text-[#86EFAC] shrink-0" />
             {!collapsed && <span>Sinkronisasi MS Access</span>}
           </button>
 
@@ -277,7 +281,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={toggleSidebarCollapse}
               aria-expanded={!sidebarCollapsed}
               aria-label={sidebarCollapsed ? 'Perluas sidebar navigasi' : 'Perkecil sidebar navigasi'}
-              className={`w-full flex items-center min-h-[40px] rounded-lg text-slate-700 hover:bg-slate-200/70 text-xs font-semibold transition-colors ${
+              className={`w-full flex items-center min-h-[40px] rounded-lg text-slate-700 dark:text-[#B7C9BE] hover:bg-slate-200/70 dark:hover:bg-[#162B1F] text-xs font-semibold transition-colors ${
                 collapsed ? 'justify-center px-2' : 'justify-between px-3'
               }`}
             >
@@ -295,12 +299,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             {!collapsed && (
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-forest-900 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-forest-900 dark:bg-forest-700 text-white flex items-center justify-center font-bold text-xs shrink-0">
                   AD
                 </div>
                 <div className="min-w-0">
-                  <div className="text-xs font-bold text-slate-900 truncate">Admin SDM</div>
-                  <div className="text-[11px] text-slate-600 truncate">Pengelola Wisata</div>
+                  <div className="text-xs font-bold text-slate-900 dark:text-[#F1F5F3] truncate">
+                    Admin SDM
+                  </div>
+                  <div className="text-[11px] text-slate-600 dark:text-[#B7C9BE] truncate">
+                    Pengelola Wisata
+                  </div>
                 </div>
               </div>
             )}
@@ -309,7 +317,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={resetSimulationData}
               aria-label="Reset data ke simulasi default"
               title="Reset data ke simulasi default"
-              className="text-slate-600 hover:text-rose-700 hover:bg-white rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
+              className="text-slate-600 dark:text-[#B7C9BE] hover:text-rose-700 dark:hover:text-[#FECDD3] hover:bg-white dark:hover:bg-[#162B1F] rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
             >
               <RefreshIcon className="w-4 h-4" />
             </button>
@@ -327,7 +335,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex flex-1 min-w-0">
         <aside
-          className={`hidden lg:block border-r border-[#e2e7e2] bg-white shrink-0 transition-[width] duration-200 no-print ${
+          className={`hidden lg:block border-r border-[#e2e7e2] dark:border-[#234230] bg-white dark:bg-[#102017] shrink-0 transition-[width] duration-200 no-print ${
             sidebarCollapsed ? 'w-[76px]' : 'w-64'
           }`}
         >
@@ -336,7 +344,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {mobileMenuOpen && (
           <div
-            className="fixed inset-0 z-40 lg:hidden bg-slate-950/55 flex no-print"
+            className="fixed inset-0 z-40 lg:hidden bg-slate-950/65 flex no-print"
             onMouseDown={(e) => {
               if (e.target === e.currentTarget) {
                 setMobileMenuOpen(false);
@@ -351,7 +359,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         <div className="flex-1 min-w-0 flex flex-col">
-          <header className="sticky top-0 z-20 bg-white border-b border-[#e2e7e2] px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3 no-print">
+          <header className="sticky top-0 z-20 bg-white dark:bg-[#102017] border-b border-[#e2e7e2] dark:border-[#234230] px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3 no-print">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 ref={mobileMenuBtnRef}
@@ -360,34 +368,58 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-expanded={mobileMenuOpen}
                 aria-controls="mobile-nav-drawer"
                 aria-label="Buka menu navigasi"
-                className="lg:hidden inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg bg-forest-950 text-white text-xs font-bold shrink-0"
+                className="lg:hidden inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg bg-forest-950 dark:bg-forest-700 text-white text-xs font-bold shrink-0"
               >
                 <MenuIcon className="w-4 h-4" />
                 <span>Menu</span>
               </button>
               <div className="min-w-0">
-                <p className="text-xs font-bold text-slate-900 truncate">
+                <p className="text-xs font-bold text-slate-900 dark:text-[#F1F5F3] truncate">
                   Wisata Alam Genilangit
                 </p>
-                <p className="text-[11px] text-slate-600 truncate hidden sm:block">
+                <p className="text-[11px] text-slate-600 dark:text-[#B7C9BE] truncate hidden sm:block">
                   Kecamatan Poncol, Kabupaten Magetan, Jawa Timur
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
               {clockText && (
-                <span className="hidden md:inline text-xs font-medium text-slate-700 tabular-nums">
+                <span className="hidden md:inline text-xs font-medium text-slate-700 dark:text-[#B7C9BE] tabular-nums mr-1">
                   {clockText}
                 </span>
               )}
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-pressed={theme === 'dark'}
+                aria-label={
+                  theme === 'dark' ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'
+                }
+                title={theme === 'dark' ? 'Beralih ke Mode Terang' : 'Beralih ke Mode Gelap'}
+                className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 min-h-[38px] min-w-[44px] rounded-lg border border-slate-300 dark:border-[#528066] bg-white dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] hover:bg-slate-100 dark:hover:bg-[#1E3A2A] text-xs font-bold transition-colors"
+              >
+                {theme === 'dark' ? (
+                  <>
+                    <SunIcon className="w-4 h-4 text-amber-300" />
+                    <span className="hidden sm:inline">Mode Terang</span>
+                  </>
+                ) : (
+                  <>
+                    <MoonIcon className="w-4 h-4 text-forest-800" />
+                    <span className="hidden sm:inline">Mode Gelap</span>
+                  </>
+                )}
+              </button>
+
               <button
                 type="button"
                 onClick={() => openModal('access-sync')}
-                className={`px-3 min-h-[36px] rounded-lg text-xs font-bold border transition-colors ${
+                className={`px-2.5 sm:px-3 min-h-[38px] rounded-lg text-xs font-bold border transition-colors ${
                   mode === 'supabase'
-                    ? 'bg-emerald-50 text-forest-900 border-emerald-300 hover:bg-emerald-100'
-                    : 'bg-slate-50 text-slate-800 border-slate-300 hover:bg-slate-100'
+                    ? 'bg-emerald-50 text-forest-900 border-emerald-300 hover:bg-emerald-100 dark:bg-[#0A3622] dark:text-[#A7F3D0] dark:border-[#528066]'
+                    : 'bg-slate-50 text-slate-800 border-slate-300 hover:bg-slate-100 dark:bg-[#162B1F] dark:text-[#F1F5F3] dark:border-[#528066] dark:hover:bg-[#1E3A2A]'
                 }`}
               >
                 {mode === 'supabase' ? 'Supabase Cloud' : 'Lokal (Browser)'}

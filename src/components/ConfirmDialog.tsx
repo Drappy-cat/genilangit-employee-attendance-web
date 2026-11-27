@@ -38,7 +38,7 @@ export function ConfirmDialog() {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print"
+      className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 no-print"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !submitting) closeConfirm();
       }}
@@ -48,20 +48,20 @@ export function ConfirmDialog() {
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={descId}
-        className="bg-white rounded-xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4"
+        className="bg-white dark:bg-[#102017] rounded-xl border border-slate-200 dark:border-[#528066] shadow-xl max-w-md w-full p-6 space-y-4"
       >
-        <h2 id={titleId} className="text-base font-bold text-slate-900">
+        <h2 id={titleId} className="text-base font-bold text-slate-900 dark:text-[#F1F5F3]">
           {confirmDialog.title}
         </h2>
-        <p id={descId} className="text-sm text-slate-600 leading-relaxed">
+        <p id={descId} className="text-sm text-slate-600 dark:text-[#B7C9BE] leading-relaxed">
           {confirmDialog.message}
         </p>
-        <div className="pt-2 flex flex-wrap justify-end gap-2 border-t border-slate-100">
+        <div className="pt-2 flex flex-wrap justify-end gap-2 border-t border-slate-100 dark:border-[#234230]">
           <button
             type="button"
             disabled={submitting}
             onClick={closeConfirm}
-            className="px-4 min-h-[44px] rounded-lg bg-slate-100 text-slate-800 text-xs font-bold hover:bg-slate-200 transition-colors"
+            className="px-4 min-h-[44px] rounded-lg bg-slate-100 dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-transparent dark:border-[#528066] text-xs font-bold hover:bg-slate-200 dark:hover:bg-[#1E3A2A] transition-colors"
           >
             Batal
           </button>

@@ -7,6 +7,14 @@ import { Modal } from '@/components/Modal';
 import { DownloadIcon, WarningIcon } from '@/components/Icons';
 import type { AbsensiStatus, Gender } from '@/types/hris';
 
+const INPUT_CLASS =
+  'w-full border border-slate-300 dark:border-[#528066] rounded-lg p-2.5 text-slate-900 dark:text-[#F1F5F3] bg-white dark:bg-[#09130D] focus:border-forest-700';
+const LABEL_CLASS = 'block font-bold text-slate-800 dark:text-[#F1F5F3] mb-1';
+const BTN_CANCEL_CLASS =
+  'px-4 min-h-[44px] rounded-lg bg-slate-100 dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-transparent dark:border-[#528066] font-bold hover:bg-slate-200 dark:hover:bg-[#1E3A2A]';
+const BTN_SUBMIT_CLASS =
+  'px-5 min-h-[44px] rounded-lg bg-forest-700 text-white font-bold hover:bg-forest-800';
+
 export function AllModals() {
   const { activeModal, preselectedJadwalId, closeModal } = useHris();
 
@@ -30,9 +38,9 @@ function FormErrorAlert({ message }: { message: string | null }) {
   return (
     <div
       role="alert"
-      className="bg-rose-50 border border-rose-300 text-rose-900 px-3 py-2.5 rounded-lg text-xs font-semibold flex items-start gap-2"
+      className="bg-rose-50 dark:bg-[#3B0D18] border border-rose-300 dark:border-rose-700 text-rose-900 dark:text-[#FECDD3] px-3 py-2.5 rounded-lg text-xs font-semibold flex items-start gap-2"
     >
-      <WarningIcon className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
+      <WarningIcon className="w-4 h-4 text-rose-700 dark:text-[#FECDD3] shrink-0 mt-0.5" />
       <span>{message}</span>
     </div>
   );
@@ -80,7 +88,7 @@ function PetugasModal({ onClose }: { onClose: () => void }) {
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 text-xs">
         <FormErrorAlert message={formError} />
         <div>
-          <label htmlFor="m-petugas-nama" className="block font-bold text-slate-800 mb-1">
+          <label htmlFor="m-petugas-nama" className={LABEL_CLASS}>
             Nama Lengkap Petugas *
           </label>
           <input
@@ -90,13 +98,13 @@ function PetugasModal({ onClose }: { onClose: () => void }) {
             value={nama}
             onChange={(e) => setNama(e.target.value)}
             placeholder="Masukkan nama lengkap"
-            className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white focus:border-forest-700"
+            className={INPUT_CLASS}
           />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label htmlFor="m-petugas-jk" className="block font-bold text-slate-800 mb-1">
+            <label htmlFor="m-petugas-jk" className={LABEL_CLASS}>
               Jenis Kelamin *
             </label>
             <select
@@ -104,14 +112,14 @@ function PetugasModal({ onClose }: { onClose: () => void }) {
               required
               value={jk}
               onChange={(e) => setJk(e.target.value as Gender)}
-              className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+              className={INPUT_CLASS}
             >
               <option value="Laki-laki">Laki-laki</option>
               <option value="Perempuan">Perempuan</option>
             </select>
           </div>
           <div>
-            <label htmlFor="m-petugas-jabatan" className="block font-bold text-slate-800 mb-1">
+            <label htmlFor="m-petugas-jabatan" className={LABEL_CLASS}>
               Jabatan *
             </label>
             <select
@@ -119,7 +127,7 @@ function PetugasModal({ onClose }: { onClose: () => void }) {
               required
               value={jabatanId}
               onChange={(e) => setJabatanId(Number(e.target.value))}
-              className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+              className={INPUT_CLASS}
             >
               {db.jabatan.map((j) => (
                 <option key={j.id} value={j.id}>
@@ -132,7 +140,7 @@ function PetugasModal({ onClose }: { onClose: () => void }) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label htmlFor="m-petugas-hp" className="block font-bold text-slate-800 mb-1">
+            <label htmlFor="m-petugas-hp" className={LABEL_CLASS}>
               Nomor HP
             </label>
             <input
@@ -141,11 +149,11 @@ function PetugasModal({ onClose }: { onClose: () => void }) {
               value={hp}
               onChange={(e) => setHp(e.target.value)}
               placeholder="08xx-xxxx-xxxx"
-              className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label htmlFor="m-petugas-tgl" className="block font-bold text-slate-800 mb-1">
+            <label htmlFor="m-petugas-tgl" className={LABEL_CLASS}>
               Tanggal Bergabung *
             </label>
             <input
@@ -154,13 +162,13 @@ function PetugasModal({ onClose }: { onClose: () => void }) {
               required
               value={tgl}
               onChange={(e) => setTgl(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+              className={INPUT_CLASS}
             />
           </div>
         </div>
 
         <div>
-          <label htmlFor="m-petugas-alamat" className="block font-bold text-slate-800 mb-1">
+          <label htmlFor="m-petugas-alamat" className={LABEL_CLASS}>
             Alamat Domisili (Magetan)
           </label>
           <textarea
@@ -169,23 +177,15 @@ function PetugasModal({ onClose }: { onClose: () => void }) {
             value={alamat}
             onChange={(e) => setAlamat(e.target.value)}
             placeholder="Nama desa atau kelurahan"
-            className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+            className={INPUT_CLASS}
           />
         </div>
 
-        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 min-h-[44px] rounded-lg bg-slate-100 text-slate-800 font-bold hover:bg-slate-200"
-          >
+        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-[#234230]">
+          <button type="button" onClick={onClose} className={BTN_CANCEL_CLASS}>
             Batal
           </button>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="px-5 min-h-[44px] rounded-lg bg-forest-700 text-white font-bold hover:bg-forest-800"
-          >
+          <button type="submit" disabled={submitting} className={BTN_SUBMIT_CLASS}>
             {submitting ? 'Menyimpan...' : 'Simpan Petugas'}
           </button>
         </div>
@@ -224,7 +224,7 @@ function JabatanModal({ onClose }: { onClose: () => void }) {
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 text-xs">
         <FormErrorAlert message={formError} />
         <div>
-          <label htmlFor="m-jabatan-nama" className="block font-bold text-slate-800 mb-1">
+          <label htmlFor="m-jabatan-nama" className={LABEL_CLASS}>
             Nama Jabatan / Divisi *
           </label>
           <input
@@ -234,11 +234,11 @@ function JabatanModal({ onClose }: { onClose: () => void }) {
             value={nama}
             onChange={(e) => setNama(e.target.value)}
             placeholder="Contoh: Operator Wahana"
-            className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+            className={INPUT_CLASS}
           />
         </div>
         <div>
-          <label htmlFor="m-jabatan-desk" className="block font-bold text-slate-800 mb-1">
+          <label htmlFor="m-jabatan-desk" className={LABEL_CLASS}>
             Deskripsi Tugas Pokok
           </label>
           <textarea
@@ -247,22 +247,14 @@ function JabatanModal({ onClose }: { onClose: () => void }) {
             value={deskripsi}
             onChange={(e) => setDeskripsi(e.target.value)}
             placeholder="Jelaskan tanggung jawab divisi ini"
-            className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+            className={INPUT_CLASS}
           />
         </div>
-        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 min-h-[44px] rounded-lg bg-slate-100 text-slate-800 font-bold hover:bg-slate-200"
-          >
+        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-[#234230]">
+          <button type="button" onClick={onClose} className={BTN_CANCEL_CLASS}>
             Batal
           </button>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="px-5 min-h-[44px] rounded-lg bg-forest-700 text-white font-bold hover:bg-forest-800"
-          >
+          <button type="submit" disabled={submitting} className={BTN_SUBMIT_CLASS}>
             {submitting ? 'Menyimpan...' : 'Simpan Jabatan'}
           </button>
         </div>
@@ -306,7 +298,7 @@ function ShiftModal({ onClose }: { onClose: () => void }) {
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 text-xs">
         <FormErrorAlert message={formError} />
         <div>
-          <label htmlFor="m-shift-nama" className="block font-bold text-slate-800 mb-1">
+          <label htmlFor="m-shift-nama" className={LABEL_CLASS}>
             Nama Shift *
           </label>
           <input
@@ -316,12 +308,12 @@ function ShiftModal({ onClose }: { onClose: () => void }) {
             value={nama}
             onChange={(e) => setNama(e.target.value)}
             placeholder="Contoh: Shift Akhir Pekan"
-            className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+            className={INPUT_CLASS}
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="m-shift-mulai" className="block font-bold text-slate-800 mb-1">
+            <label htmlFor="m-shift-mulai" className={LABEL_CLASS}>
               Jam Mulai *
             </label>
             <input
@@ -330,11 +322,11 @@ function ShiftModal({ onClose }: { onClose: () => void }) {
               required
               value={mulai}
               onChange={(e) => setMulai(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+              className={INPUT_CLASS}
             />
           </div>
           <div>
-            <label htmlFor="m-shift-selesai" className="block font-bold text-slate-800 mb-1">
+            <label htmlFor="m-shift-selesai" className={LABEL_CLASS}>
               Jam Selesai *
             </label>
             <input
@@ -343,23 +335,15 @@ function ShiftModal({ onClose }: { onClose: () => void }) {
               required
               value={selesai}
               onChange={(e) => setSelesai(e.target.value)}
-              className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+              className={INPUT_CLASS}
             />
           </div>
         </div>
-        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 min-h-[44px] rounded-lg bg-slate-100 text-slate-800 font-bold hover:bg-slate-200"
-          >
+        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-[#234230]">
+          <button type="button" onClick={onClose} className={BTN_CANCEL_CLASS}>
             Batal
           </button>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="px-5 min-h-[44px] rounded-lg bg-forest-700 text-white font-bold hover:bg-forest-800"
-          >
+          <button type="submit" disabled={submitting} className={BTN_SUBMIT_CLASS}>
             {submitting ? 'Menyimpan...' : 'Simpan Shift'}
           </button>
         </div>
@@ -402,7 +386,7 @@ function JadwalModal({ onClose }: { onClose: () => void }) {
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 text-xs">
         <FormErrorAlert message={formError} />
         <div>
-          <label htmlFor="m-jadwal-petugas" className="block font-bold text-slate-800 mb-1">
+          <label htmlFor="m-jadwal-petugas" className={LABEL_CLASS}>
             Pilih Petugas Aktif *
           </label>
           <select
@@ -410,7 +394,7 @@ function JadwalModal({ onClose }: { onClose: () => void }) {
             required
             value={petugasId}
             onChange={(e) => setPetugasId(Number(e.target.value))}
-            className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+            className={INPUT_CLASS}
           >
             {activePetugas.map((p) => {
               const jab = db.jabatan.find((j) => j.id === p.jabatanId)?.nama ?? '-';
@@ -424,7 +408,7 @@ function JadwalModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <div>
-          <label htmlFor="m-jadwal-shift" className="block font-bold text-slate-800 mb-1">
+          <label htmlFor="m-jadwal-shift" className={LABEL_CLASS}>
             Pilih Shift Kerja *
           </label>
           <select
@@ -432,7 +416,7 @@ function JadwalModal({ onClose }: { onClose: () => void }) {
             required
             value={shiftId}
             onChange={(e) => setShiftId(Number(e.target.value))}
-            className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+            className={INPUT_CLASS}
           >
             {db.shift.map((s) => (
               <option key={s.id} value={s.id}>
@@ -443,7 +427,7 @@ function JadwalModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <div>
-          <label htmlFor="m-jadwal-tanggal" className="block font-bold text-slate-800 mb-1">
+          <label htmlFor="m-jadwal-tanggal" className={LABEL_CLASS}>
             Tanggal Bertugas *
           </label>
           <input
@@ -452,12 +436,12 @@ function JadwalModal({ onClose }: { onClose: () => void }) {
             required
             value={tanggal}
             onChange={(e) => setTanggal(e.target.value)}
-            className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+            className={INPUT_CLASS}
           />
         </div>
 
         <div>
-          <label htmlFor="m-jadwal-ket" className="block font-bold text-slate-800 mb-1">
+          <label htmlFor="m-jadwal-ket" className={LABEL_CLASS}>
             Keterangan Khusus
           </label>
           <input
@@ -466,22 +450,18 @@ function JadwalModal({ onClose }: { onClose: () => void }) {
             value={ket}
             onChange={(e) => setKet(e.target.value)}
             placeholder="Contoh: Penjagaan gerbang utama"
-            className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+            className={INPUT_CLASS}
           />
         </div>
 
-        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 min-h-[44px] rounded-lg bg-slate-100 text-slate-800 font-bold hover:bg-slate-200"
-          >
+        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-[#234230]">
+          <button type="button" onClick={onClose} className={BTN_CANCEL_CLASS}>
             Batal
           </button>
           <button
             type="submit"
             disabled={submitting || activePetugas.length === 0}
-            className="px-5 min-h-[44px] rounded-lg bg-forest-700 text-white font-bold hover:bg-forest-800"
+            className={BTN_SUBMIT_CLASS}
           >
             {submitting ? 'Menyimpan...' : 'Simpan Jadwal'}
           </button>
@@ -533,11 +513,11 @@ function AbsensiModal({ onClose }: { onClose: () => void }) {
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 text-xs">
         <FormErrorAlert message={formError} />
         <div>
-          <label htmlFor="m-absen-jadwal" className="block font-bold text-slate-800 mb-1">
+          <label htmlFor="m-absen-jadwal" className={LABEL_CLASS}>
             Pilih Jadwal Petugas *
           </label>
           {availableJadwals.length === 0 ? (
-            <p className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-slate-700">
+            <p className="p-3 bg-slate-50 dark:bg-[#162B1F] border border-slate-200 dark:border-[#234230] rounded-lg text-slate-700 dark:text-[#B7C9BE]">
               Seluruh jadwal yang ada sudah memiliki catatan absensi. Buat jadwal baru terlebih dahulu untuk mencatat kehadiran berikutnya.
             </p>
           ) : (
@@ -546,7 +526,7 @@ function AbsensiModal({ onClose }: { onClose: () => void }) {
               required
               value={jadwalId}
               onChange={(e) => setJadwalId(Number(e.target.value))}
-              className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+              className={INPUT_CLASS}
             >
               {availableJadwals.map((j) => {
                 const pet = db.petugas.find((p) => p.id === j.petugasId)?.nama ?? '-';
@@ -562,7 +542,7 @@ function AbsensiModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <div>
-          <label htmlFor="m-absen-status" className="block font-bold text-slate-800 mb-1">
+          <label htmlFor="m-absen-status" className={LABEL_CLASS}>
             Status Kehadiran *
           </label>
           <select
@@ -570,7 +550,7 @@ function AbsensiModal({ onClose }: { onClose: () => void }) {
             required
             value={status}
             onChange={(e) => setStatus(e.target.value as AbsensiStatus)}
-            className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white font-bold"
+            className={`${INPUT_CLASS} font-bold`}
           >
             <option value="Hadir">Hadir</option>
             <option value="Izin">Izin</option>
@@ -581,7 +561,7 @@ function AbsensiModal({ onClose }: { onClose: () => void }) {
         {status === 'Hadir' && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="m-absen-in" className="block font-bold text-slate-800 mb-1">
+              <label htmlFor="m-absen-in" className={LABEL_CLASS}>
                 Jam Masuk
               </label>
               <input
@@ -589,11 +569,11 @@ function AbsensiModal({ onClose }: { onClose: () => void }) {
                 type="time"
                 value={masuk}
                 onChange={(e) => setMasuk(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+                className={INPUT_CLASS}
               />
             </div>
             <div>
-              <label htmlFor="m-absen-out" className="block font-bold text-slate-800 mb-1">
+              <label htmlFor="m-absen-out" className={LABEL_CLASS}>
                 Jam Keluar
               </label>
               <input
@@ -601,14 +581,14 @@ function AbsensiModal({ onClose }: { onClose: () => void }) {
                 type="time"
                 value={keluar}
                 onChange={(e) => setKeluar(e.target.value)}
-                className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+                className={INPUT_CLASS}
               />
             </div>
           </div>
         )}
 
         <div>
-          <label htmlFor="m-absen-ket" className="block font-bold text-slate-800 mb-1">
+          <label htmlFor="m-absen-ket" className={LABEL_CLASS}>
             Catatan atau Alasan
           </label>
           <input
@@ -617,22 +597,18 @@ function AbsensiModal({ onClose }: { onClose: () => void }) {
             value={ket}
             onChange={(e) => setKet(e.target.value)}
             placeholder="Alasan izin atau catatan tambahan"
-            className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+            className={INPUT_CLASS}
           />
         </div>
 
-        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 min-h-[44px] rounded-lg bg-slate-100 text-slate-800 font-bold hover:bg-slate-200"
-          >
+        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-[#234230]">
+          <button type="button" onClick={onClose} className={BTN_CANCEL_CLASS}>
             Batal
           </button>
           <button
             type="submit"
             disabled={submitting || availableJadwals.length === 0}
-            className="px-5 min-h-[44px] rounded-lg bg-forest-700 text-white font-bold hover:bg-forest-800"
+            className={BTN_SUBMIT_CLASS}
           >
             {submitting ? 'Menyimpan...' : 'Simpan Absensi'}
           </button>
@@ -677,7 +653,7 @@ function PenugasanModal({ onClose }: { onClose: () => void }) {
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 text-xs">
         <FormErrorAlert message={formError} />
         <div>
-          <label htmlFor="m-tugas-petugas" className="block font-bold text-slate-800 mb-1">
+          <label htmlFor="m-tugas-petugas" className={LABEL_CLASS}>
             Tugaskan Kepada *
           </label>
           <select
@@ -685,7 +661,7 @@ function PenugasanModal({ onClose }: { onClose: () => void }) {
             required
             value={petugasId}
             onChange={(e) => setPetugasId(Number(e.target.value))}
-            className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+            className={INPUT_CLASS}
           >
             {activePetugas.map((p) => (
               <option key={p.id} value={p.id}>
@@ -696,7 +672,7 @@ function PenugasanModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <div>
-          <label htmlFor="m-tugas-jenis" className="block font-bold text-slate-800 mb-1">
+          <label htmlFor="m-tugas-jenis" className={LABEL_CLASS}>
             Jenis Pekerjaan *
           </label>
           <select
@@ -704,7 +680,7 @@ function PenugasanModal({ onClose }: { onClose: () => void }) {
             required
             value={tugasId}
             onChange={(e) => setTugasId(Number(e.target.value))}
-            className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+            className={INPUT_CLASS}
           >
             {db.tugas.map((t) => (
               <option key={t.id} value={t.id}>
@@ -715,7 +691,7 @@ function PenugasanModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <div>
-          <label htmlFor="m-tugas-tgl" className="block font-bold text-slate-800 mb-1">
+          <label htmlFor="m-tugas-tgl" className={LABEL_CLASS}>
             Target Tanggal Pengerjaan *
           </label>
           <input
@@ -724,12 +700,12 @@ function PenugasanModal({ onClose }: { onClose: () => void }) {
             required
             value={tanggal}
             onChange={(e) => setTanggal(e.target.value)}
-            className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+            className={INPUT_CLASS}
           />
         </div>
 
         <div>
-          <label htmlFor="m-tugas-ket" className="block font-bold text-slate-800 mb-1">
+          <label htmlFor="m-tugas-ket" className={LABEL_CLASS}>
             Instruksi Khusus atau Lokasi
           </label>
           <input
@@ -738,22 +714,18 @@ function PenugasanModal({ onClose }: { onClose: () => void }) {
             value={ket}
             onChange={(e) => setKet(e.target.value)}
             placeholder="Contoh: Area spot foto gardu pandang"
-            className="w-full border border-slate-300 rounded-lg p-2.5 text-slate-900 bg-white"
+            className={INPUT_CLASS}
           />
         </div>
 
-        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 min-h-[44px] rounded-lg bg-slate-100 text-slate-800 font-bold hover:bg-slate-200"
-          >
+        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-[#234230]">
+          <button type="button" onClick={onClose} className={BTN_CANCEL_CLASS}>
             Batal
           </button>
           <button
             type="submit"
             disabled={submitting || activePetugas.length === 0}
-            className="px-5 min-h-[44px] rounded-lg bg-forest-700 text-white font-bold hover:bg-forest-800"
+            className={BTN_SUBMIT_CLASS}
           >
             {submitting ? 'Menyimpan...' : 'Simpan Penugasan'}
           </button>
@@ -794,24 +766,26 @@ function AccessSyncModal({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       maxWidthClass="max-w-lg"
     >
-      <div className="space-y-4 text-xs text-slate-700">
+      <div className="space-y-4 text-xs text-slate-700 dark:text-[#B7C9BE]">
         <FormErrorAlert message={formError} />
 
-        <div className="p-3.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
-          <p className="font-bold text-slate-900">
+        <div className="p-3.5 rounded-lg border border-slate-200 dark:border-[#234230] bg-slate-50 dark:bg-[#162B1F] space-y-1.5">
+          <p className="font-bold text-slate-900 dark:text-[#F1F5F3]">
             Status Penyimpanan Aktif:{' '}
-            <span className="text-forest-800">
+            <span className="text-forest-800 dark:text-[#86EFAC]">
               {mode === 'supabase' ? 'Supabase PostgreSQL (Cloud)' : 'LocalStorage Browser'}
             </span>
           </p>
-          <p className="leading-relaxed text-slate-600">
+          <p className="leading-relaxed">
             Aplikasi cloud di Vercel tidak dapat membaca file <code>.accdb</code> lokal Windows secara langsung. Gunakan jembatan skrip PowerShell <code>scripts/sync_access.ps1</code> untuk menyinkronkan data antara <code>GENILANGIT_HRIS.accdb</code> dan website ini.
           </p>
         </div>
 
         <div className="space-y-2">
-          <p className="font-bold text-slate-900">1. Impor dari GENILANGIT_HRIS.accdb ke Website</p>
-          <p className="text-slate-600 leading-relaxed">
+          <p className="font-bold text-slate-900 dark:text-[#F1F5F3]">
+            1. Impor dari GENILANGIT_HRIS.accdb ke Website
+          </p>
+          <p className="leading-relaxed">
             Jalankan <code>.\scripts\sync_access.ps1 -Action ExportJson</code> di Windows, lalu unggah file <code>genilangit_accdb_sync.json</code> di bawah ini:
           </p>
           <label
@@ -830,27 +804,25 @@ function AccessSyncModal({ onClose }: { onClose: () => void }) {
           </label>
         </div>
 
-        <div className="space-y-2 pt-3 border-t border-slate-200">
-          <p className="font-bold text-slate-900">2. Ekspor dari Website untuk Disimpan ke Access</p>
-          <p className="text-slate-600 leading-relaxed">
+        <div className="space-y-2 pt-3 border-t border-slate-200 dark:border-[#234230]">
+          <p className="font-bold text-slate-900 dark:text-[#F1F5F3]">
+            2. Ekspor dari Website untuk Disimpan ke Access
+          </p>
+          <p className="leading-relaxed">
             Unduh seluruh perubahan data dari website dalam format JSON, lalu jalankan <code>.\scripts\sync_access.ps1 -Action ImportJsonToAccess</code> untuk memperbarui file <code>GENILANGIT_HRIS.accdb</code>.
           </p>
           <button
             type="button"
             onClick={exportAccessSyncJson}
-            className="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-900 font-bold transition-colors"
+            className="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-lg bg-white dark:bg-[#162B1F] border border-slate-300 dark:border-[#528066] hover:bg-slate-100 dark:hover:bg-[#1E3A2A] text-slate-900 dark:text-[#F1F5F3] font-bold transition-colors"
           >
-            <DownloadIcon className="w-4 h-4 text-forest-800" />
+            <DownloadIcon className="w-4 h-4 text-forest-800 dark:text-[#86EFAC]" />
             <span>Unduh Snapshot JSON Website</span>
           </button>
         </div>
 
-        <div className="pt-3 flex justify-end border-t border-slate-200">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 min-h-[44px] rounded-lg bg-slate-100 text-slate-800 font-bold hover:bg-slate-200"
-          >
+        <div className="pt-3 flex justify-end border-t border-slate-200 dark:border-[#234230]">
+          <button type="button" onClick={onClose} className={BTN_CANCEL_CLASS}>
             Tutup
           </button>
         </div>

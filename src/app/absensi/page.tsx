@@ -46,12 +46,12 @@ export default function AbsensiPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#e2e7e2]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#e2e7e2] dark:border-[#234230]">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-[#F1F5F3] tracking-tight">
             Pencatatan Absensi & Kehadiran
           </h1>
-          <p className="text-sm text-slate-600 mt-0.5">
+          <p className="text-sm text-slate-600 dark:text-[#B7C9BE] mt-0.5">
             Pencatatan jam masuk, jam keluar, evaluasi ketepatan waktu, dan verifikasi jadwal lampau.
           </p>
         </div>
@@ -59,9 +59,9 @@ export default function AbsensiPage() {
           <button
             type="button"
             onClick={() => exportCsv('absensi')}
-            className="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 px-3.5 min-h-[44px] rounded-lg text-sm font-semibold transition-colors inline-flex items-center gap-2"
+            className="bg-white dark:bg-[#102017] hover:bg-slate-100 dark:hover:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-slate-300 dark:border-[#528066] px-3.5 min-h-[44px] rounded-lg text-sm font-semibold transition-colors inline-flex items-center gap-2"
           >
-            <DownloadIcon className="w-4 h-4 text-forest-800" />
+            <DownloadIcon className="w-4 h-4 text-forest-800 dark:text-[#86EFAC]" />
             <span>Ekspor CSV</span>
           </button>
           <button
@@ -78,27 +78,35 @@ export default function AbsensiPage() {
       <DataViewState>
         <div className="space-y-6">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="bg-white p-4 rounded-xl border border-[#e2e7e2]">
-              <span className="text-[11px] font-bold text-slate-600 uppercase">Total Catatan</span>
-              <div className="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">
+            <div className="bg-white dark:bg-[#102017] p-4 rounded-xl border border-[#e2e7e2] dark:border-[#234230]">
+              <span className="text-[11px] font-bold text-slate-600 dark:text-[#B7C9BE] uppercase">
+                Total Catatan
+              </span>
+              <div className="text-2xl font-extrabold text-slate-900 dark:text-[#F1F5F3] mt-1 tabular-nums">
                 {stats.total}
               </div>
             </div>
-            <div className="bg-white p-4 rounded-xl border border-[#e2e7e2]">
-              <span className="text-[11px] font-bold text-slate-600 uppercase">Tepat Waktu</span>
-              <div className="text-2xl font-extrabold text-emerald-800 mt-1 tabular-nums">
+            <div className="bg-white dark:bg-[#102017] p-4 rounded-xl border border-[#e2e7e2] dark:border-[#234230]">
+              <span className="text-[11px] font-bold text-slate-600 dark:text-[#B7C9BE] uppercase">
+                Tepat Waktu
+              </span>
+              <div className="text-2xl font-extrabold text-emerald-800 dark:text-[#A7F3D0] mt-1 tabular-nums">
                 {stats.tepatWaktu}
               </div>
             </div>
-            <div className="bg-white p-4 rounded-xl border border-[#e2e7e2]">
-              <span className="text-[11px] font-bold text-slate-600 uppercase">Terlambat</span>
-              <div className="text-2xl font-extrabold text-rose-800 mt-1 tabular-nums">
+            <div className="bg-white dark:bg-[#102017] p-4 rounded-xl border border-[#e2e7e2] dark:border-[#234230]">
+              <span className="text-[11px] font-bold text-slate-600 dark:text-[#B7C9BE] uppercase">
+                Terlambat
+              </span>
+              <div className="text-2xl font-extrabold text-rose-800 dark:text-[#FECDD3] mt-1 tabular-nums">
                 {stats.terlambat}
               </div>
             </div>
-            <div className="bg-white p-4 rounded-xl border border-[#e2e7e2]">
-              <span className="text-[11px] font-bold text-slate-600 uppercase">Izin / Sakit</span>
-              <div className="text-2xl font-extrabold text-blue-900 mt-1 tabular-nums">
+            <div className="bg-white dark:bg-[#102017] p-4 rounded-xl border border-[#e2e7e2] dark:border-[#234230]">
+              <span className="text-[11px] font-bold text-slate-600 dark:text-[#B7C9BE] uppercase">
+                Izin / Sakit
+              </span>
+              <div className="text-2xl font-extrabold text-blue-900 dark:text-[#BFDBFE] mt-1 tabular-nums">
                 {stats.izinSakit}
               </div>
             </div>
@@ -107,15 +115,15 @@ export default function AbsensiPage() {
           {unverified.length > 0 && (
             <section
               aria-label="Jadwal lampau yang memerlukan verifikasi"
-              className="bg-amber-50 border border-amber-300 p-4 rounded-xl space-y-3"
+              className="bg-amber-50 dark:bg-[#2E1E08] border border-amber-300 dark:border-amber-700 p-4 rounded-xl space-y-3"
             >
-              <div className="flex items-start gap-3 text-amber-900">
-                <WarningIcon className="w-5 h-5 text-amber-800 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-3 text-amber-900 dark:text-[#FDE68A]">
+                <WarningIcon className="w-5 h-5 text-amber-800 dark:text-[#FDE68A] shrink-0 mt-0.5" />
                 <div className="text-xs leading-relaxed">
                   <p className="font-bold">
                     Perhatian Verifikasi SDM ({unverified.length} Jadwal Lampau)
                   </p>
-                  <p className="mt-0.5">
+                  <p className="mt-0.5 text-amber-900 dark:text-amber-100">
                     Terdapat jadwal lampau yang belum memiliki catatan absensi. Data ini tidak langsung ditetapkan sebagai Alpa, melainkan perlu diverifikasi dan dicatat langsung dengan petugas bersangkutan.
                   </p>
                 </div>
@@ -128,13 +136,13 @@ export default function AbsensiPage() {
                   return (
                     <div
                       key={j.id}
-                      className="bg-white border border-amber-200 rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-3"
+                      className="bg-white dark:bg-[#102017] border border-amber-200 dark:border-[#528066] rounded-lg px-3.5 py-2.5 flex items-center justify-between gap-3"
                     >
                       <div className="text-xs min-w-0">
-                        <p className="font-bold text-slate-900 truncate">
+                        <p className="font-bold text-slate-900 dark:text-[#F1F5F3] truncate">
                           {pet?.nama ?? '-'}
                         </p>
-                        <p className="text-slate-600 font-mono text-[11px] tabular-nums">
+                        <p className="text-slate-600 dark:text-[#B7C9BE] font-mono text-[11px] tabular-nums">
                           {j.tanggal} | {shf?.nama ?? '-'}
                         </p>
                       </div>
@@ -152,10 +160,12 @@ export default function AbsensiPage() {
             </section>
           )}
 
-          <div className="bg-white rounded-xl border border-[#e2e7e2] overflow-hidden">
-            <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-[#fafbfa]">
-              <h2 className="font-bold text-slate-900 text-sm">Riwayat Catatan Absensi</h2>
-              <span className="text-xs text-slate-600 font-medium">
+          <div className="bg-white dark:bg-[#102017] rounded-xl border border-[#e2e7e2] dark:border-[#234230] overflow-hidden">
+            <div className="p-4 border-b border-slate-200 dark:border-[#234230] flex flex-wrap items-center justify-between gap-2 bg-[#fafbfa] dark:bg-[#162B1F]">
+              <h2 className="font-bold text-slate-900 dark:text-[#F1F5F3] text-sm">
+                Riwayat Catatan Absensi
+              </h2>
+              <span className="text-xs text-slate-600 dark:text-[#B7C9BE] font-medium">
                 1 Jadwal maksimal 1 catatan absensi (One-to-One)
               </span>
             </div>
@@ -170,7 +180,7 @@ export default function AbsensiPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-700 font-bold uppercase tracking-wider border-b border-slate-200">
+                  <thead className="bg-slate-50 dark:bg-[#162B1F] text-slate-700 dark:text-[#B7C9BE] font-bold uppercase tracking-wider border-b border-slate-200 dark:border-[#234230]">
                     <tr>
                       <th className="py-3.5 px-4">Tgl & Petugas</th>
                       <th className="py-3.5 px-4">Shift Kerja</th>
@@ -181,7 +191,7 @@ export default function AbsensiPage() {
                       <th className="py-3.5 px-4">Keterangan</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-[#234230]">
                     {db.absensi.map((a) => {
                       const jad = lookups.jadwalById.get(a.jadwalId);
                       const pet = jad ? lookups.petugasById.get(jad.petugasId) : undefined;
@@ -190,29 +200,34 @@ export default function AbsensiPage() {
 
                       const stClass =
                         a.status === 'Hadir'
-                          ? 'bg-emerald-100 text-emerald-900'
+                          ? 'bg-emerald-100 dark:bg-[#0A3622] text-emerald-900 dark:text-[#A7F3D0]'
                           : a.status === 'Izin'
-                            ? 'bg-blue-100 text-blue-900'
-                            : 'bg-rose-100 text-rose-900';
+                            ? 'bg-blue-100 dark:bg-[#122647] text-blue-900 dark:text-[#BFDBFE]'
+                            : 'bg-rose-100 dark:bg-[#3B0D18] text-rose-900 dark:text-[#FECDD3]';
 
                       return (
-                        <tr key={a.id} className="hover:bg-slate-50 transition-colors">
+                        <tr
+                          key={a.id}
+                          className="hover:bg-slate-50 dark:hover:bg-[#162B1F]/70 transition-colors"
+                        >
                           <td className="py-3.5 px-4">
-                            <div className="font-bold text-slate-900">{pet?.nama ?? '-'}</div>
-                            <div className="text-xs text-slate-600 font-mono tabular-nums">
+                            <div className="font-bold text-slate-900 dark:text-[#F1F5F3]">
+                              {pet?.nama ?? '-'}
+                            </div>
+                            <div className="text-xs text-slate-600 dark:text-[#B7C9BE] font-mono tabular-nums">
                               {jad?.tanggal ?? '-'}
                             </div>
                           </td>
-                          <td className="py-3.5 px-4 text-slate-800">
+                          <td className="py-3.5 px-4 text-slate-800 dark:text-[#F1F5F3]">
                             <span className="font-semibold">{shf?.nama ?? '-'}</span>{' '}
-                            <span className="text-slate-600 font-mono tabular-nums">
+                            <span className="text-slate-600 dark:text-[#B7C9BE] font-mono tabular-nums">
                               ({shf?.mulai ?? '-'})
                             </span>
                           </td>
-                          <td className="py-3.5 px-4 font-mono font-bold text-slate-800 tabular-nums">
+                          <td className="py-3.5 px-4 font-mono font-bold text-slate-800 dark:text-[#F1F5F3] tabular-nums">
                             {a.masuk || '-'}
                           </td>
-                          <td className="py-3.5 px-4 font-mono font-bold text-slate-800 tabular-nums">
+                          <td className="py-3.5 px-4 font-mono font-bold text-slate-800 dark:text-[#F1F5F3] tabular-nums">
                             {a.keluar || '-'}
                           </td>
                           <td className="py-3.5 px-4">
@@ -224,14 +239,20 @@ export default function AbsensiPage() {
                           </td>
                           <td className="py-3.5 px-4">
                             {evalWaktu === 'Terlambat' ? (
-                              <span className="text-rose-800 font-bold">Terlambat</span>
+                              <span className="text-rose-800 dark:text-[#FECDD3] font-bold">
+                                Terlambat
+                              </span>
                             ) : evalWaktu === 'Tepat Waktu' ? (
-                              <span className="text-emerald-800 font-bold">Tepat Waktu</span>
+                              <span className="text-emerald-800 dark:text-[#A7F3D0] font-bold">
+                                Tepat Waktu
+                              </span>
                             ) : (
-                              <span className="text-slate-600">-</span>
+                              <span className="text-slate-600 dark:text-[#B7C9BE]">-</span>
                             )}
                           </td>
-                          <td className="py-3.5 px-4 text-slate-700">{a.ket || '-'}</td>
+                          <td className="py-3.5 px-4 text-slate-700 dark:text-[#B7C9BE]">
+                            {a.ket || '-'}
+                          </td>
                         </tr>
                       );
                     })}

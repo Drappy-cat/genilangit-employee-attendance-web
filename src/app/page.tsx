@@ -22,7 +22,7 @@ const AttendanceChart = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-64 w-full rounded-lg bg-slate-100 flex items-center justify-center text-xs font-medium text-slate-600">
+      <div className="h-64 w-full rounded-lg bg-slate-100 dark:bg-[#162B1F] flex items-center justify-center text-xs font-medium text-slate-600 dark:text-[#B7C9BE]">
         Memuat grafik kehadiran...
       </div>
     ),
@@ -34,7 +34,7 @@ const DivisionChart = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="h-64 w-full rounded-lg bg-slate-100 flex items-center justify-center text-xs font-medium text-slate-600">
+      <div className="h-64 w-full rounded-lg bg-slate-100 dark:bg-[#162B1F] flex items-center justify-center text-xs font-medium text-slate-600 dark:text-[#B7C9BE]">
         Memuat grafik divisi...
       </div>
     ),
@@ -81,12 +81,12 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#e2e7e2]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#e2e7e2] dark:border-[#234230]">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-[#F1F5F3] tracking-tight">
             Ringkasan Eksekutif SDM
           </h1>
-          <p className="text-sm text-slate-600 mt-0.5">
+          <p className="text-sm text-slate-600 dark:text-[#B7C9BE] mt-0.5">
             Kesiapan shift harian, kedisiplinan presensi, dan progres tugas lapangan petugas wisata.
           </p>
         </div>
@@ -102,9 +102,9 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={() => openModal('jadwal')}
-            className="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 px-4 min-h-[44px] rounded-lg text-sm font-semibold transition-colors inline-flex items-center gap-2"
+            className="bg-white dark:bg-[#102017] hover:bg-slate-100 dark:hover:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-slate-300 dark:border-[#528066] px-4 min-h-[44px] rounded-lg text-sm font-semibold transition-colors inline-flex items-center gap-2"
           >
-            <CalendarIcon className="w-4 h-4 text-forest-800" />
+            <CalendarIcon className="w-4 h-4 text-forest-800 dark:text-[#86EFAC]" />
             <span>Buat Jadwal</span>
           </button>
         </div>
@@ -114,7 +114,7 @@ export default function DashboardPage() {
         <div className="space-y-6">
           <section aria-label="Kesiapan operasional hari ini">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-              <div className="lg:col-span-5 bg-forest-950 text-white rounded-xl p-5 flex flex-col justify-between gap-4">
+              <div className="lg:col-span-5 bg-forest-950 dark:bg-[#123320] border border-transparent dark:border-[#2F6143] text-white rounded-xl p-5 flex flex-col justify-between gap-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider text-emerald-200">
@@ -165,21 +165,21 @@ export default function DashboardPage() {
               <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <Link
                   href="/petugas"
-                  className="bg-white p-5 rounded-xl border border-[#e2e7e2] hover:border-forest-700 transition-colors flex flex-col justify-between gap-3"
+                  className="bg-white dark:bg-[#102017] p-5 rounded-xl border border-[#e2e7e2] dark:border-[#234230] hover:border-forest-700 dark:hover:border-[#528066] transition-colors flex flex-col justify-between gap-3"
                 >
                   <div className="flex justify-between items-center">
-                    <span className="text-xs font-bold text-slate-600 uppercase tracking-wide">
+                    <span className="text-xs font-bold text-slate-600 dark:text-[#B7C9BE] uppercase tracking-wide">
                       Petugas Aktif
                     </span>
-                    <span className="w-8 h-8 rounded-lg bg-emerald-50 text-forest-800 flex items-center justify-center">
+                    <span className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-[#0A3622] text-forest-800 dark:text-[#A7F3D0] flex items-center justify-center">
                       <UsersIcon className="w-4 h-4" />
                     </span>
                   </div>
                   <div>
-                    <div className="text-3xl font-extrabold text-slate-900 tabular-nums">
+                    <div className="text-3xl font-extrabold text-slate-900 dark:text-[#F1F5F3] tabular-nums">
                       {metrics.activePetugas.length}
                     </div>
-                    <p className="text-xs text-slate-600 mt-1">
+                    <p className="text-xs text-slate-600 dark:text-[#B7C9BE] mt-1">
                       Dari {db.petugas.length} personel terdaftar
                     </p>
                   </div>
@@ -189,14 +189,16 @@ export default function DashboardPage() {
                   href="/absensi"
                   className={`p-5 rounded-xl border transition-colors flex flex-col justify-between gap-3 ${
                     metrics.perluVerifikasiCount > 0
-                      ? 'bg-amber-50 border-amber-300 hover:border-amber-500'
-                      : 'bg-white border-[#e2e7e2] hover:border-forest-700'
+                      ? 'bg-amber-50 dark:bg-[#2E1E08] border-amber-300 dark:border-amber-700 hover:border-amber-500'
+                      : 'bg-white dark:bg-[#102017] border-[#e2e7e2] dark:border-[#234230] hover:border-forest-700'
                   }`}
                 >
                   <div className="flex justify-between items-center">
                     <span
                       className={`text-xs font-bold uppercase tracking-wide ${
-                        metrics.perluVerifikasiCount > 0 ? 'text-amber-900' : 'text-slate-600'
+                        metrics.perluVerifikasiCount > 0
+                          ? 'text-amber-900 dark:text-[#FDE68A]'
+                          : 'text-slate-600 dark:text-[#B7C9BE]'
                       }`}
                     >
                       Perlu Verifikasi
@@ -204,8 +206,8 @@ export default function DashboardPage() {
                     <span
                       className={`w-8 h-8 rounded-lg flex items-center justify-center ${
                         metrics.perluVerifikasiCount > 0
-                          ? 'bg-amber-200 text-amber-900'
-                          : 'bg-slate-100 text-slate-700'
+                          ? 'bg-amber-200 dark:bg-amber-900/60 text-amber-900 dark:text-[#FDE68A]'
+                          : 'bg-slate-100 dark:bg-[#162B1F] text-slate-700 dark:text-[#B7C9BE]'
                       }`}
                     >
                       <WarningIcon className="w-4 h-4" />
@@ -214,14 +216,18 @@ export default function DashboardPage() {
                   <div>
                     <div
                       className={`text-3xl font-extrabold tabular-nums ${
-                        metrics.perluVerifikasiCount > 0 ? 'text-amber-900' : 'text-slate-900'
+                        metrics.perluVerifikasiCount > 0
+                          ? 'text-amber-900 dark:text-[#FDE68A]'
+                          : 'text-slate-900 dark:text-[#F1F5F3]'
                       }`}
                     >
                       {metrics.perluVerifikasiCount}
                     </div>
                     <p
                       className={`text-xs mt-1 font-medium ${
-                        metrics.perluVerifikasiCount > 0 ? 'text-amber-900' : 'text-slate-600'
+                        metrics.perluVerifikasiCount > 0
+                          ? 'text-amber-900 dark:text-amber-200'
+                          : 'text-slate-600 dark:text-[#B7C9BE]'
                       }`}
                     >
                       {metrics.perluVerifikasiCount > 0
@@ -233,21 +239,21 @@ export default function DashboardPage() {
 
                 <Link
                   href="/penugasan"
-                  className="bg-white p-5 rounded-xl border border-[#e2e7e2] hover:border-forest-700 transition-colors flex flex-col justify-between gap-3"
+                  className="bg-white dark:bg-[#102017] p-5 rounded-xl border border-[#e2e7e2] dark:border-[#234230] hover:border-forest-700 dark:hover:border-[#528066] transition-colors flex flex-col justify-between gap-3"
                 >
                   <div className="flex justify-between items-center">
-                    <span className="text-xs font-bold text-slate-600 uppercase tracking-wide">
+                    <span className="text-xs font-bold text-slate-600 dark:text-[#B7C9BE] uppercase tracking-wide">
                       Tugas Aktif
                     </span>
-                    <span className="w-8 h-8 rounded-lg bg-rose-50 text-rose-800 flex items-center justify-center">
+                    <span className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-[#3B0D18] text-rose-800 dark:text-[#FECDD3] flex items-center justify-center">
                       <ListCheckIcon className="w-4 h-4" />
                     </span>
                   </div>
                   <div>
-                    <div className="text-3xl font-extrabold text-slate-900 tabular-nums">
+                    <div className="text-3xl font-extrabold text-slate-900 dark:text-[#F1F5F3] tabular-nums">
                       {metrics.tugasAktifCount}
                     </div>
-                    <p className="text-xs text-rose-800 mt-1 font-semibold">
+                    <p className="text-xs text-rose-800 dark:text-[#FECDD3] mt-1 font-semibold">
                       Belum atau sedang berjalan
                     </p>
                   </div>
@@ -258,44 +264,44 @@ export default function DashboardPage() {
 
           <section aria-label="Analisis kehadiran dan distribusi divisi">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-white p-5 rounded-xl border border-[#e2e7e2]">
-                <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+              <div className="bg-white dark:bg-[#102017] p-5 rounded-xl border border-[#e2e7e2] dark:border-[#234230]">
+                <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100 dark:border-[#234230]">
                   <div className="flex items-center gap-2.5">
-                    <span className="w-8 h-8 rounded-lg bg-emerald-50 text-forest-800 flex items-center justify-center">
+                    <span className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-[#0A3622] text-forest-800 dark:text-[#A7F3D0] flex items-center justify-center">
                       <ChartBarIcon className="w-4 h-4" />
                     </span>
                     <div>
-                      <h2 className="font-bold text-slate-900 text-sm">
+                      <h2 className="font-bold text-slate-900 dark:text-[#F1F5F3] text-sm">
                         Status Kehadiran di Seluruh Jadwal
                       </h2>
-                      <p className="text-xs text-slate-600">
+                      <p className="text-xs text-slate-600 dark:text-[#B7C9BE]">
                         Perbandingan jadwal Hadir, Izin, Sakit, dan Belum Absen
                       </p>
                     </div>
                   </div>
-                  <span className="text-xs font-bold bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-md tabular-nums">
+                  <span className="text-xs font-bold bg-emerald-100 dark:bg-[#0A3622] text-emerald-900 dark:text-[#A7F3D0] px-2.5 py-1 rounded-md tabular-nums">
                     {db.jadwal.length} Jadwal
                   </span>
                 </div>
                 <AttendanceChart absensi={db.absensi} jadwal={db.jadwal} />
               </div>
 
-              <div className="bg-white p-5 rounded-xl border border-[#e2e7e2]">
-                <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+              <div className="bg-white dark:bg-[#102017] p-5 rounded-xl border border-[#e2e7e2] dark:border-[#234230]">
+                <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100 dark:border-[#234230]">
                   <div className="flex items-center gap-2.5">
-                    <span className="w-8 h-8 rounded-lg bg-forest-50 text-forest-800 flex items-center justify-center">
+                    <span className="w-8 h-8 rounded-lg bg-forest-50 dark:bg-[#0A3622] text-forest-800 dark:text-[#A7F3D0] flex items-center justify-center">
                       <ChartPieIcon className="w-4 h-4" />
                     </span>
                     <div>
-                      <h2 className="font-bold text-slate-900 text-sm">
+                      <h2 className="font-bold text-slate-900 dark:text-[#F1F5F3] text-sm">
                         Proporsi Petugas Aktif per Divisi
                       </h2>
-                      <p className="text-xs text-slate-600">
+                      <p className="text-xs text-slate-600 dark:text-[#B7C9BE]">
                         Sebaran personel di {db.jabatan.length} unit operasional wisata
                       </p>
                     </div>
                   </div>
-                  <span className="text-xs font-bold bg-forest-100 text-forest-900 px-2.5 py-1 rounded-md tabular-nums">
+                  <span className="text-xs font-bold bg-forest-100 dark:bg-[#0A3622] text-forest-900 dark:text-[#A7F3D0] px-2.5 py-1 rounded-md tabular-nums">
                     {db.jabatan.length} Divisi
                   </span>
                 </div>
@@ -307,14 +313,14 @@ export default function DashboardPage() {
           <section aria-label="Operasional harian dan distribusi jabatan">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 space-y-6">
-                <div className="bg-white rounded-xl border border-[#e2e7e2] overflow-hidden">
-                  <div className="p-4 sm:px-6 border-b border-[#e2e7e2] flex flex-wrap items-center justify-between gap-2 bg-[#fafbfa]">
-                    <h2 className="font-bold text-slate-900 text-sm tabular-nums">
+                <div className="bg-white dark:bg-[#102017] rounded-xl border border-[#e2e7e2] dark:border-[#234230] overflow-hidden">
+                  <div className="p-4 sm:px-6 border-b border-[#e2e7e2] dark:border-[#234230] flex flex-wrap items-center justify-between gap-2 bg-[#fafbfa] dark:bg-[#162B1F]">
+                    <h2 className="font-bold text-slate-900 dark:text-[#F1F5F3] text-sm tabular-nums">
                       Jadwal Tugas Hari Ini ({todayIso})
                     </h2>
                     <Link
                       href="/jadwal"
-                      className="text-xs font-bold text-forest-800 hover:text-forest-950 underline underline-offset-2"
+                      className="text-xs font-bold text-forest-800 dark:text-[#86EFAC] hover:underline underline-offset-2"
                     >
                       Kelola Semua Jadwal
                     </Link>
@@ -330,7 +336,7 @@ export default function DashboardPage() {
                   ) : (
                     <div className="overflow-x-auto">
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-slate-50 text-slate-700 font-bold uppercase tracking-wider border-b border-slate-200">
+                        <thead className="bg-slate-50 dark:bg-[#162B1F] text-slate-700 dark:text-[#B7C9BE] font-bold uppercase tracking-wider border-b border-slate-200 dark:border-[#234230]">
                           <tr>
                             <th className="py-3 px-4">Petugas</th>
                             <th className="py-3 px-4">Jabatan</th>
@@ -339,7 +345,7 @@ export default function DashboardPage() {
                             <th className="py-3 px-4 text-center">Aksi Cepat</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-slate-100 dark:divide-[#234230]">
                           {metrics.jadwalHariIni.map((j) => {
                             const pet = lookups.petugasById.get(j.petugasId);
                             const jab = pet
@@ -349,41 +355,46 @@ export default function DashboardPage() {
                             const abs = lookups.absensiByJadwalId.get(j.id);
 
                             return (
-                              <tr key={j.id} className="hover:bg-slate-50 transition-colors">
+                              <tr
+                                key={j.id}
+                                className="hover:bg-slate-50 dark:hover:bg-[#162B1F]/70 transition-colors"
+                              >
                                 <td className="py-3 px-4">
                                   <div className="flex items-center gap-2.5">
-                                    <span className="w-7 h-7 rounded-full bg-forest-100 text-forest-900 font-bold text-[11px] flex items-center justify-center shrink-0">
+                                    <span className="w-7 h-7 rounded-full bg-forest-100 dark:bg-[#0A3622] text-forest-900 dark:text-[#A7F3D0] font-bold text-[11px] flex items-center justify-center shrink-0">
                                       {getInitials(pet?.nama ?? 'ST')}
                                     </span>
-                                    <span className="font-bold text-slate-900">
+                                    <span className="font-bold text-slate-900 dark:text-[#F1F5F3]">
                                       {pet?.nama ?? '-'}
                                     </span>
                                   </div>
                                 </td>
-                                <td className="py-3 px-4 text-slate-700">{jab}</td>
+                                <td className="py-3 px-4 text-slate-700 dark:text-[#B7C9BE]">
+                                  {jab}
+                                </td>
                                 <td className="py-3 px-4">
-                                  <span className="font-semibold text-slate-900">
+                                  <span className="font-semibold text-slate-900 dark:text-[#F1F5F3]">
                                     {shf?.nama ?? '-'}
                                   </span>{' '}
-                                  <span className="text-slate-600 tabular-nums">
+                                  <span className="text-slate-600 dark:text-[#B7C9BE] tabular-nums">
                                     ({shf?.mulai ?? ''} - {shf?.selesai ?? ''})
                                   </span>
                                 </td>
                                 <td className="py-3 px-4">
                                   {!abs ? (
-                                    <span className="inline-block bg-amber-100 text-amber-900 px-2.5 py-1 rounded font-bold text-[11px]">
+                                    <span className="inline-block bg-amber-100 dark:bg-[#2E1E08] text-amber-900 dark:text-[#FDE68A] px-2.5 py-1 rounded font-bold text-[11px]">
                                       Belum Absen
                                     </span>
                                   ) : abs.status === 'Hadir' ? (
-                                    <span className="inline-block bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded font-bold text-[11px] tabular-nums">
+                                    <span className="inline-block bg-emerald-100 dark:bg-[#0A3622] text-emerald-900 dark:text-[#A7F3D0] px-2.5 py-1 rounded font-bold text-[11px] tabular-nums">
                                       Hadir ({abs.masuk})
                                     </span>
                                   ) : abs.status === 'Izin' ? (
-                                    <span className="inline-block bg-blue-100 text-blue-900 px-2.5 py-1 rounded font-bold text-[11px]">
+                                    <span className="inline-block bg-blue-100 dark:bg-[#122647] text-blue-900 dark:text-[#BFDBFE] px-2.5 py-1 rounded font-bold text-[11px]">
                                       Izin
                                     </span>
                                   ) : (
-                                    <span className="inline-block bg-rose-100 text-rose-900 px-2.5 py-1 rounded font-bold text-[11px]">
+                                    <span className="inline-block bg-rose-100 dark:bg-[#3B0D18] text-rose-900 dark:text-[#FECDD3] px-2.5 py-1 rounded font-bold text-[11px]">
                                       Sakit
                                     </span>
                                   )}
@@ -398,7 +409,7 @@ export default function DashboardPage() {
                                       Catat Absen
                                     </button>
                                   ) : (
-                                    <span className="text-xs text-slate-600 font-medium">
+                                    <span className="text-xs text-slate-600 dark:text-[#B7C9BE] font-medium">
                                       Tercatat
                                     </span>
                                   )}
@@ -412,14 +423,14 @@ export default function DashboardPage() {
                   )}
                 </div>
 
-                <div className="bg-white rounded-xl border border-[#e2e7e2] overflow-hidden">
-                  <div className="p-4 sm:px-6 border-b border-[#e2e7e2] flex flex-wrap items-center justify-between gap-2 bg-[#fafbfa]">
-                    <h2 className="font-bold text-slate-900 text-sm">
+                <div className="bg-white dark:bg-[#102017] rounded-xl border border-[#e2e7e2] dark:border-[#234230] overflow-hidden">
+                  <div className="p-4 sm:px-6 border-b border-[#e2e7e2] dark:border-[#234230] flex flex-wrap items-center justify-between gap-2 bg-[#fafbfa] dark:bg-[#162B1F]">
+                    <h2 className="font-bold text-slate-900 dark:text-[#F1F5F3] text-sm">
                       Penugasan Lapangan Mendesak
                     </h2>
                     <Link
                       href="/penugasan"
-                      className="text-xs font-bold text-forest-800 hover:text-forest-950 underline underline-offset-2"
+                      className="text-xs font-bold text-forest-800 dark:text-[#86EFAC] hover:underline underline-offset-2"
                     >
                       Lihat Semua Tugas
                     </Link>
@@ -432,30 +443,32 @@ export default function DashboardPage() {
                       onAction={() => openModal('penugasan')}
                     />
                   ) : (
-                    <div className="divide-y divide-slate-100">
+                    <div className="divide-y divide-slate-100 dark:divide-[#234230]">
                       {metrics.tugasPrioritas.map((p) => (
                         <div
                           key={p.id}
-                          className="p-4 px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50"
+                          className="p-4 px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-[#162B1F]/70"
                         >
                           <div className="space-y-1">
-                            <div className="font-bold text-slate-900 text-xs flex flex-wrap items-center gap-2">
+                            <div className="font-bold text-slate-900 dark:text-[#F1F5F3] text-xs flex flex-wrap items-center gap-2">
                               <span>{p.masterTugas?.nama ?? '-'}</span>
-                              <span className="bg-rose-100 text-rose-900 text-[11px] px-2 py-0.5 rounded font-bold">
+                              <span className="bg-rose-100 dark:bg-[#3B0D18] text-rose-900 dark:text-[#FECDD3] text-[11px] px-2 py-0.5 rounded font-bold">
                                 {p.masterTugas?.prioritas ?? '-'}
                               </span>
                             </div>
-                            <p className="text-xs text-slate-600 tabular-nums">
+                            <p className="text-xs text-slate-600 dark:text-[#B7C9BE] tabular-nums">
                               Petugas:{' '}
-                              <span className="font-semibold text-slate-800">{p.namaPetugas}</span>{' '}
+                              <span className="font-semibold text-slate-800 dark:text-[#F1F5F3]">
+                                {p.namaPetugas}
+                              </span>{' '}
                               | Target: {p.tanggal}
                             </p>
                           </div>
                           <span
                             className={`text-[11px] font-bold px-2.5 py-1 rounded self-start sm:self-center ${
                               p.status === 'Sedang Dikerjakan'
-                                ? 'bg-amber-100 text-amber-900'
-                                : 'bg-slate-100 text-slate-800'
+                                ? 'bg-amber-100 dark:bg-[#2E1E08] text-amber-900 dark:text-[#FDE68A]'
+                                : 'bg-slate-100 dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3]'
                             }`}
                           >
                             {p.status}
@@ -468,10 +481,12 @@ export default function DashboardPage() {
               </div>
 
               <div className="space-y-6">
-                <div className="bg-white rounded-xl border border-[#e2e7e2] p-5">
+                <div className="bg-white dark:bg-[#102017] rounded-xl border border-[#e2e7e2] dark:border-[#234230] p-5">
                   <div className="flex items-center justify-between mb-4">
-                    <h2 className="font-bold text-slate-900 text-sm">Distribusi Jabatan</h2>
-                    <span className="text-xs text-slate-600 font-semibold tabular-nums">
+                    <h2 className="font-bold text-slate-900 dark:text-[#F1F5F3] text-sm">
+                      Distribusi Jabatan
+                    </h2>
+                    <span className="text-xs text-slate-600 dark:text-[#B7C9BE] font-semibold tabular-nums">
                       Total: {metrics.activePetugas.length} Aktif
                     </span>
                   </div>
@@ -486,14 +501,14 @@ export default function DashboardPage() {
                       return (
                         <div key={j.id}>
                           <div className="flex justify-between text-xs font-semibold mb-1.5">
-                            <span className="text-slate-800">{j.nama}</span>
-                            <span className="text-slate-600 tabular-nums">
+                            <span className="text-slate-800 dark:text-[#F1F5F3]">{j.nama}</span>
+                            <span className="text-slate-600 dark:text-[#B7C9BE] tabular-nums">
                               {count} staf ({pct}%)
                             </span>
                           </div>
-                          <div className="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+                          <div className="w-full bg-slate-100 dark:bg-[#162B1F] h-2.5 rounded-full overflow-hidden">
                             <div
-                              className="bg-forest-700 h-full rounded-full transition-all duration-300"
+                              className="bg-forest-700 dark:bg-emerald-500 h-full rounded-full transition-all duration-300"
                               style={{ width: `${pct}%` }}
                             />
                           </div>
@@ -503,24 +518,29 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                <div className="bg-white border border-[#e2e7e2] rounded-xl p-5 space-y-3">
+                <div className="bg-white dark:bg-[#102017] border border-[#e2e7e2] dark:border-[#234230] rounded-xl p-5 space-y-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-forest-950 text-emerald-200 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-lg bg-forest-950 dark:bg-forest-700 text-emerald-200 dark:text-white flex items-center justify-center shrink-0">
                       <MountainIcon className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="font-bold text-sm text-slate-900 leading-tight">
+                      <h3 className="font-bold text-sm text-slate-900 dark:text-[#F1F5F3] leading-tight">
                         Wisata Alam Genilangit
                       </h3>
-                      <p className="text-xs text-slate-600">Poncol, Magetan, Jawa Timur</p>
+                      <p className="text-xs text-slate-600 dark:text-[#B7C9BE]">
+                        Poncol, Magetan, Jawa Timur
+                      </p>
                     </div>
                   </div>
-                  <p className="text-xs text-slate-700 leading-relaxed">
+                  <p className="text-xs text-slate-700 dark:text-[#B7C9BE] leading-relaxed">
                     Sistem administrasi SDM untuk koordinasi pemandu, kasir tiket, keamanan, kebersihan, dan parkir di kawasan lereng Gunung Lawu.
                   </p>
-                  <div className="pt-3 border-t border-slate-100 flex justify-between text-xs text-slate-600 font-semibold">
+                  <div className="pt-3 border-t border-slate-100 dark:border-[#234230] flex justify-between text-xs text-slate-600 dark:text-[#B7C9BE] font-semibold">
                     <span>Arsip: GENILANGIT_HRIS.accdb</span>
-                    <Link href="/panduan" className="text-forest-800 hover:underline">
+                    <Link
+                      href="/panduan"
+                      className="text-forest-800 dark:text-[#86EFAC] hover:underline"
+                    >
                       Panduan
                     </Link>
                   </div>

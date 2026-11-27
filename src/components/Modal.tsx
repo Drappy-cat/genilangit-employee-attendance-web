@@ -78,7 +78,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/55 flex items-center justify-center p-4 overflow-y-auto no-print"
+      className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 overflow-y-auto no-print"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -88,17 +88,17 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`bg-white rounded-xl border border-slate-200 shadow-xl w-full ${maxWidthClass} max-h-[90vh] flex flex-col`}
+        className={`bg-white dark:bg-[#102017] rounded-xl border border-slate-200 dark:border-[#528066] shadow-xl w-full ${maxWidthClass} max-h-[90vh] flex flex-col`}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
-          <h2 id={titleId} className="font-bold text-slate-900 text-base">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-[#234230]">
+          <h2 id={titleId} className="font-bold text-slate-900 dark:text-[#F1F5F3] text-base">
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={`Tutup dialog ${title}`}
-            className="text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
+            className="text-slate-600 dark:text-[#B7C9BE] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#162B1F] rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
           >
             <CloseIcon className="w-5 h-5" />
           </button>

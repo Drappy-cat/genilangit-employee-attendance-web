@@ -7,12 +7,12 @@ import { DataViewState, EmptyState } from '@/components/DataViewState';
 import { DownloadIcon, PlusIcon, PowerIcon, SearchIcon } from '@/components/Icons';
 
 const DIVISION_BADGE_TONES = [
-  'bg-emerald-100 text-emerald-900',
-  'bg-sky-100 text-sky-900',
-  'bg-slate-200 text-slate-900',
-  'bg-forest-100 text-forest-900',
-  'bg-indigo-100 text-indigo-900',
-  'bg-amber-100 text-amber-900',
+  'bg-emerald-100 text-emerald-900 dark:bg-[#0A3622] dark:text-[#A7F3D0]',
+  'bg-sky-100 text-sky-900 dark:bg-[#122647] dark:text-[#BFDBFE]',
+  'bg-slate-200 text-slate-900 dark:bg-[#162B1F] dark:text-[#F1F5F3]',
+  'bg-forest-100 text-forest-900 dark:bg-[#0A3622] dark:text-[#A7F3D0]',
+  'bg-indigo-100 text-indigo-900 dark:bg-[#1E1B4B] dark:text-indigo-200',
+  'bg-amber-100 text-amber-900 dark:bg-[#2E1E08] dark:text-[#FDE68A]',
 ];
 
 export default function PetugasPage() {
@@ -54,12 +54,12 @@ export default function PetugasPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#e2e7e2]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#e2e7e2] dark:border-[#234230]">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-[#F1F5F3] tracking-tight">
             Manajemen Data Petugas
           </h1>
-          <p className="text-sm text-slate-600 mt-0.5 tabular-nums">
+          <p className="text-sm text-slate-600 dark:text-[#B7C9BE] mt-0.5 tabular-nums">
             {activeCount} petugas aktif dari total {db.petugas.length} personel terdaftar di Wisata Alam Genilangit.
           </p>
         </div>
@@ -67,9 +67,9 @@ export default function PetugasPage() {
           <button
             type="button"
             onClick={() => exportCsv('petugas')}
-            className="bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 px-3.5 min-h-[44px] rounded-lg text-sm font-semibold transition-colors inline-flex items-center gap-2"
+            className="bg-white dark:bg-[#102017] hover:bg-slate-100 dark:hover:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-slate-300 dark:border-[#528066] px-3.5 min-h-[44px] rounded-lg text-sm font-semibold transition-colors inline-flex items-center gap-2"
           >
-            <DownloadIcon className="w-4 h-4 text-forest-800" />
+            <DownloadIcon className="w-4 h-4 text-forest-800 dark:text-[#86EFAC]" />
             <span>Ekspor CSV</span>
           </button>
           <button
@@ -85,19 +85,19 @@ export default function PetugasPage() {
 
       <DataViewState>
         <div className="space-y-4">
-          <div className="bg-white p-4 rounded-xl border border-[#e2e7e2] flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+          <div className="bg-white dark:bg-[#102017] p-4 rounded-xl border border-[#e2e7e2] dark:border-[#234230] flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
             <div className="relative w-full md:w-80">
               <label htmlFor="search-petugas" className="sr-only">
                 Cari nama petugas, nomor HP, atau alamat
               </label>
-              <SearchIcon className="w-4 h-4 text-slate-600 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <SearchIcon className="w-4 h-4 text-slate-600 dark:text-[#B7C9BE] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="search-petugas"
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Cari nama petugas, HP, atau alamat..."
-                className="w-full pl-10 pr-4 min-h-[44px] bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:bg-white"
+                className="w-full pl-10 pr-4 min-h-[44px] bg-slate-50 dark:bg-[#09130D] border border-slate-300 dark:border-[#528066] rounded-lg text-xs text-slate-900 dark:text-[#F1F5F3] focus:bg-white dark:focus:bg-[#09130D]"
               />
             </div>
 
@@ -110,7 +110,7 @@ export default function PetugasPage() {
                   id="filter-jabatan"
                   value={filterJabatan}
                   onChange={(e) => setFilterJabatan(e.target.value)}
-                  className="bg-slate-50 border border-slate-300 text-slate-900 text-xs font-semibold min-h-[44px] px-3 rounded-lg"
+                  className="bg-slate-50 dark:bg-[#09130D] border border-slate-300 dark:border-[#528066] text-slate-900 dark:text-[#F1F5F3] text-xs font-semibold min-h-[44px] px-3 rounded-lg"
                 >
                   <option value="">Semua Jabatan</option>
                   {db.jabatan.map((j) => (
@@ -128,7 +128,7 @@ export default function PetugasPage() {
                   id="filter-status"
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
-                  className="bg-slate-50 border border-slate-300 text-slate-900 text-xs font-semibold min-h-[44px] px-3 rounded-lg"
+                  className="bg-slate-50 dark:bg-[#09130D] border border-slate-300 dark:border-[#528066] text-slate-900 dark:text-[#F1F5F3] text-xs font-semibold min-h-[44px] px-3 rounded-lg"
                 >
                   <option value="">Semua Status</option>
                   <option value="Aktif">Aktif</option>
@@ -138,7 +138,7 @@ export default function PetugasPage() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-[#e2e7e2] overflow-hidden">
+          <div className="bg-white dark:bg-[#102017] rounded-xl border border-[#e2e7e2] dark:border-[#234230] overflow-hidden">
             {filteredPetugas.length === 0 ? (
               <EmptyState
                 title="Tidak Ada Petugas yang Cocok"
@@ -155,7 +155,7 @@ export default function PetugasPage() {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-700 font-bold uppercase tracking-wider border-b border-slate-200">
+                  <thead className="bg-slate-50 dark:bg-[#162B1F] text-slate-700 dark:text-[#B7C9BE] font-bold uppercase tracking-wider border-b border-slate-200 dark:border-[#234230]">
                     <tr>
                       <th className="py-3.5 px-4">ID</th>
                       <th className="py-3.5 px-4">Nama Lengkap & Kontak</th>
@@ -166,15 +166,18 @@ export default function PetugasPage() {
                       <th className="py-3.5 px-4 text-center">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-[#234230]">
                     {filteredPetugas.map((p) => {
                       const jab = lookups.jabatanById.get(p.jabatanId)?.nama ?? '-';
                       const isActive = p.status === 'Aktif';
                       const avatarTone =
                         DIVISION_BADGE_TONES[(p.jabatanId - 1) % DIVISION_BADGE_TONES.length];
                       return (
-                        <tr key={p.id} className="hover:bg-slate-50 transition-colors">
-                          <td className="py-3.5 px-4 font-mono text-slate-600 font-bold tabular-nums">
+                        <tr
+                          key={p.id}
+                          className="hover:bg-slate-50 dark:hover:bg-[#162B1F]/70 transition-colors"
+                        >
+                          <td className="py-3.5 px-4 font-mono text-slate-600 dark:text-[#B7C9BE] font-bold tabular-nums">
                             {p.id}
                           </td>
                           <td className="py-3.5 px-4">
@@ -185,24 +188,30 @@ export default function PetugasPage() {
                                 {getInitials(p.nama)}
                               </span>
                               <div>
-                                <div className="font-bold text-slate-900">{p.nama}</div>
-                                <div className="text-xs text-slate-600 mt-0.5 tabular-nums">
+                                <div className="font-bold text-slate-900 dark:text-[#F1F5F3]">
+                                  {p.nama}
+                                </div>
+                                <div className="text-xs text-slate-600 dark:text-[#B7C9BE] mt-0.5 tabular-nums">
                                   {p.hp} | {p.alamat}
                                 </div>
                               </div>
                             </div>
                           </td>
-                          <td className="py-3.5 px-4 text-slate-700">{p.jk}</td>
-                          <td className="py-3.5 px-4 font-semibold text-slate-900">{jab}</td>
-                          <td className="py-3.5 px-4 text-slate-700 font-mono tabular-nums">
+                          <td className="py-3.5 px-4 text-slate-700 dark:text-[#B7C9BE]">
+                            {p.jk}
+                          </td>
+                          <td className="py-3.5 px-4 font-semibold text-slate-900 dark:text-[#F1F5F3]">
+                            {jab}
+                          </td>
+                          <td className="py-3.5 px-4 text-slate-700 dark:text-[#B7C9BE] font-mono tabular-nums">
                             {p.tgl}
                           </td>
                           <td className="py-3.5 px-4">
                             <span
                               className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-bold ${
                                 isActive
-                                  ? 'bg-emerald-100 text-emerald-900'
-                                  : 'bg-slate-200 text-slate-800'
+                                  ? 'bg-emerald-100 dark:bg-[#0A3622] text-emerald-900 dark:text-[#A7F3D0]'
+                                  : 'bg-slate-200 dark:bg-[#162B1F] text-slate-800 dark:text-[#B7C9BE]'
                               }`}
                             >
                               {p.status}
@@ -219,7 +228,7 @@ export default function PetugasPage() {
                                   ? 'Nonaktifkan petugas'
                                   : 'Aktifkan kembali petugas'
                               }
-                              className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-lg border border-slate-200 text-slate-700 hover:text-forest-800 hover:bg-forest-50 transition-colors"
+                              className="inline-flex items-center justify-center min-h-[40px] min-w-[40px] rounded-lg border border-slate-200 dark:border-[#528066] text-slate-700 dark:text-[#F1F5F3] hover:text-forest-800 dark:hover:text-[#A7F3D0] hover:bg-forest-50 dark:hover:bg-[#162B1F] transition-colors"
                             >
                               <PowerIcon className="w-4 h-4" />
                             </button>

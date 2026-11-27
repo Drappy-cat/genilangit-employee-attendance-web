@@ -9,34 +9,38 @@ export default function PanduanPage() {
 
   return (
     <div className="space-y-6">
-      <div className="pb-4 border-b border-[#e2e7e2] no-print">
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+      <div className="pb-4 border-b border-[#e2e7e2] dark:border-[#234230] no-print">
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-[#F1F5F3] tracking-tight">
           Buku Panduan & Sinkronisasi Microsoft Access
         </h1>
-        <p className="text-sm text-slate-600 mt-0.5">
+        <p className="text-sm text-slate-600 dark:text-[#B7C9BE] mt-0.5">
           Panduan arsitektur 7 tabel GENILANGIT_HRIS.accdb, aturan integritas data, dan jembatan sinkronisasi ke Supabase / Vercel.
         </p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-5">
-          <section className="bg-white p-6 rounded-xl border border-[#e2e7e2] space-y-3">
-            <h2 className="text-base font-bold text-forest-950">
+          <section className="bg-white dark:bg-[#102017] p-6 rounded-xl border border-[#e2e7e2] dark:border-[#234230] space-y-3">
+            <h2 className="text-base font-bold text-forest-950 dark:text-[#86EFAC]">
               Tentang Proyek GENILANGIT HRIS
             </h2>
-            <p className="text-xs text-slate-700 leading-relaxed">
-              Aplikasi ini dikembangkan untuk mendigitalisasi tata kelola staf di destinasi <strong>Wisata Alam Genilangit, Kecamatan Poncol, Kabupaten Magetan</strong>. Sistem mencakup 5 pilar utama manajemen personalia: pendataan petugas, klasifikasi jabatan, penjadwalan shift kerja dengan validasi anti-bentrok, pemantauan absensi harian, dan pembagian tugas operasional lapangan.
+            <p className="text-xs text-slate-700 dark:text-[#B7C9BE] leading-relaxed">
+              Aplikasi ini dikembangkan untuk mendigitalisasi tata kelola staf di destinasi{' '}
+              <strong className="text-slate-900 dark:text-[#F1F5F3]">
+                Wisata Alam Genilangit, Kecamatan Poncol, Kabupaten Magetan
+              </strong>
+              . Sistem mencakup 5 pilar utama manajemen personalia: pendataan petugas, klasifikasi jabatan, penjadwalan shift kerja dengan validasi anti-bentrok, pemantauan absensi harian, dan pembagian tugas operasional lapangan.
             </p>
           </section>
 
-          <section className="bg-white p-6 rounded-xl border border-[#e2e7e2] space-y-3">
-            <h2 className="text-base font-bold text-forest-950">
+          <section className="bg-white dark:bg-[#102017] p-6 rounded-xl border border-[#e2e7e2] dark:border-[#234230] space-y-3">
+            <h2 className="text-base font-bold text-forest-950 dark:text-[#86EFAC]">
               Arsitektur Database 7 Tabel (Microsoft Access & PostgreSQL)
             </h2>
-            <p className="text-xs text-slate-700 leading-relaxed">
+            <p className="text-xs text-slate-700 dark:text-[#B7C9BE] leading-relaxed">
               Skema web di Supabase PostgreSQL (<code>supabase/schema.sql</code>) dirancang 1:1 mengikuti 7 tabel di file <code>GENILANGIT_HRIS.accdb</code>:
             </p>
-            <ul className="text-xs text-slate-800 space-y-2 list-disc pl-5 leading-relaxed">
+            <ul className="text-xs text-slate-800 dark:text-[#F1F5F3] space-y-2 list-disc pl-5 leading-relaxed">
               <li>
                 <strong>tbl_Jabatan</strong> (<code>jabatan</code>): Master data divisi kerja di area wisata.
               </li>
@@ -58,34 +62,38 @@ export default function PanduanPage() {
             </ul>
           </section>
 
-          <section className="bg-white p-6 rounded-xl border border-[#e2e7e2] space-y-3">
-            <h2 className="text-base font-bold text-forest-950">
+          <section className="bg-white dark:bg-[#102017] p-6 rounded-xl border border-[#e2e7e2] dark:border-[#234230] space-y-3">
+            <h2 className="text-base font-bold text-forest-950 dark:text-[#86EFAC]">
               Aturan Bisnis & Validasi Integritas Sistem
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="p-3.5 bg-[#fafbfa] rounded-lg border border-slate-200">
-                <h3 className="font-bold text-slate-900 mb-1">Anti-Jadwal Bentrok</h3>
-                <p className="text-slate-700 leading-relaxed">
+              <div className="p-3.5 bg-[#fafbfa] dark:bg-[#162B1F] rounded-lg border border-slate-200 dark:border-[#234230]">
+                <h3 className="font-bold text-slate-900 dark:text-[#F1F5F3] mb-1">
+                  Anti-Jadwal Bentrok
+                </h3>
+                <p className="text-slate-700 dark:text-[#B7C9BE] leading-relaxed">
                   Sistem menolak penjadwalan baru apabila petugas sudah terdaftar pada tanggal dan shift yang sama.
                 </p>
               </div>
-              <div className="p-3.5 bg-[#fafbfa] rounded-lg border border-slate-200">
-                <h3 className="font-bold text-slate-900 mb-1">Status Verifikasi Absensi</h3>
-                <p className="text-slate-700 leading-relaxed">
+              <div className="p-3.5 bg-[#fafbfa] dark:bg-[#162B1F] rounded-lg border border-slate-200 dark:border-[#234230]">
+                <h3 className="font-bold text-slate-900 dark:text-[#F1F5F3] mb-1">
+                  Status Verifikasi Absensi
+                </h3>
+                <p className="text-slate-700 dark:text-[#B7C9BE] leading-relaxed">
                   Jadwal lampau tanpa catatan absensi ditandai sebagai Perlu Verifikasi agar dicek terlebih dahulu sebelum ditetapkan statusnya.
                 </p>
               </div>
             </div>
           </section>
 
-          <section className="bg-white p-6 rounded-xl border border-[#e2e7e2] space-y-3">
-            <h2 className="text-base font-bold text-forest-950">
+          <section className="bg-white dark:bg-[#102017] p-6 rounded-xl border border-[#e2e7e2] dark:border-[#234230] space-y-3">
+            <h2 className="text-base font-bold text-forest-950 dark:text-[#86EFAC]">
               Cara Sinkronisasi dengan Microsoft Access (.accdb)
             </h2>
-            <p className="text-xs text-slate-700 leading-relaxed">
+            <p className="text-xs text-slate-700 dark:text-[#B7C9BE] leading-relaxed">
               Karena Vercel berjalan di server Linux serverless yang tidak mendukung driver Windows ODBC Access, proyek ini menyertakan jembatan skrip <code>scripts/sync_access.ps1</code>:
             </p>
-            <ol className="text-xs text-slate-800 space-y-2 list-decimal pl-5 leading-relaxed">
+            <ol className="text-xs text-slate-800 dark:text-[#F1F5F3] space-y-2 list-decimal pl-5 leading-relaxed">
               <li>
                 <strong>Ekspor dari Access ke Web:</strong> jalankan <code>.\scripts\sync_access.ps1 -Action ExportJson</code> lalu impor file <code>genilangit_accdb_sync.json</code> melalui tombol Sinkronisasi MS Access.
               </li>
@@ -100,7 +108,7 @@ export default function PanduanPage() {
         </div>
 
         <aside className="space-y-4 no-print">
-          <div className="bg-forest-950 text-white p-5 rounded-xl space-y-3">
+          <div className="bg-forest-950 dark:bg-[#123320] border border-transparent dark:border-[#2F6143] text-white p-5 rounded-xl space-y-3">
             <h2 className="font-bold text-sm">Panel Sinkronisasi & Cetak</h2>
             <p className="text-xs text-emerald-100 leading-relaxed">
               Mode penyimpanan aktif:{' '}

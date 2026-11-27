@@ -55,12 +55,12 @@ export default function PenugasanPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#e2e7e2]">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#e2e7e2] dark:border-[#234230]">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-[#F1F5F3] tracking-tight">
             Distribusi & Monitoring Tugas
           </h1>
-          <p className="text-sm text-slate-600 mt-0.5 tabular-nums">
+          <p className="text-sm text-slate-600 dark:text-[#B7C9BE] mt-0.5 tabular-nums">
             {counts.Selesai} dari {counts.Semua} penugasan lapangan telah diselesaikan ({completionPct}%).
           </p>
         </div>
@@ -76,7 +76,7 @@ export default function PenugasanPage() {
 
       <DataViewState>
         <div className="space-y-6">
-          <div className="bg-white p-4 rounded-xl border border-[#e2e7e2] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="bg-white dark:bg-[#102017] p-4 rounded-xl border border-[#e2e7e2] dark:border-[#234230] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter status tugas">
               {FILTER_OPTIONS.map((option) => {
                 const selected = activeFilter === option;
@@ -89,7 +89,7 @@ export default function PenugasanPage() {
                     className={`px-3.5 min-h-[44px] rounded-lg text-xs font-bold transition-colors tabular-nums ${
                       selected
                         ? 'bg-forest-700 text-white'
-                        : 'bg-slate-50 text-slate-800 border border-slate-300 hover:bg-slate-100'
+                        : 'bg-slate-50 dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-slate-300 dark:border-[#528066] hover:bg-slate-100 dark:hover:bg-[#1E3A2A]'
                     }`}
                   >
                     {option} ({counts[option]})
@@ -99,13 +99,13 @@ export default function PenugasanPage() {
             </div>
 
             <div className="w-full lg:w-64 space-y-1">
-              <div className="flex justify-between text-[11px] font-bold text-slate-700 tabular-nums">
+              <div className="flex justify-between text-[11px] font-bold text-slate-700 dark:text-[#B7C9BE] tabular-nums">
                 <span>Progres Penyelesaian</span>
                 <span>{completionPct}%</span>
               </div>
-              <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-[#162B1F] overflow-hidden">
                 <div
-                  className="h-full bg-forest-700 rounded-full transition-all duration-300"
+                  className="h-full bg-forest-700 dark:bg-emerald-500 rounded-full transition-all duration-300"
                   style={{ width: `${completionPct}%` }}
                 />
               </div>
@@ -113,7 +113,7 @@ export default function PenugasanPage() {
           </div>
 
           {filteredList.length === 0 ? (
-            <div className="bg-white rounded-xl border border-[#e2e7e2]">
+            <div className="bg-white dark:bg-[#102017] rounded-xl border border-[#e2e7e2] dark:border-[#234230]">
               <EmptyState
                 title={`Tidak Ada Penugasan "${activeFilter}"`}
                 description="Belum ada catatan tugas yang sesuai dengan filter status yang dipilih."
@@ -131,17 +131,17 @@ export default function PenugasanPage() {
 
                 const prioBadgeClass =
                   masterTugas?.prioritas === 'Tinggi'
-                    ? 'bg-rose-100 text-rose-900'
+                    ? 'bg-rose-100 dark:bg-[#3B0D18] text-rose-900 dark:text-[#FECDD3]'
                     : masterTugas?.prioritas === 'Sedang'
-                      ? 'bg-amber-100 text-amber-900'
-                      : 'bg-slate-200 text-slate-800';
+                      ? 'bg-amber-100 dark:bg-[#2E1E08] text-amber-900 dark:text-[#FDE68A]'
+                      : 'bg-slate-200 dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3]';
 
                 const cardTone =
                   p.status === 'Sedang Dikerjakan'
-                    ? 'border-amber-300 bg-amber-50/40'
+                    ? 'border-amber-300 dark:border-amber-700 bg-amber-50/40 dark:bg-[#1D1B10]'
                     : p.status === 'Selesai'
-                      ? 'border-emerald-300 bg-emerald-50/30'
-                      : 'border-[#e2e7e2] bg-white';
+                      ? 'border-emerald-300 dark:border-[#2F6143] bg-emerald-50/30 dark:bg-[#0D2116]'
+                      : 'border-[#e2e7e2] dark:border-[#234230] bg-white dark:bg-[#102017]';
 
                 return (
                   <article
@@ -155,23 +155,25 @@ export default function PenugasanPage() {
                             ? 'Prioritas Tinggi'
                             : masterTugas?.prioritas ?? 'Sedang'}
                         </span>
-                        <span className="text-xs font-mono text-slate-600 font-semibold tabular-nums">
+                        <span className="text-xs font-mono text-slate-600 dark:text-[#B7C9BE] font-semibold tabular-nums">
                           {p.tanggal}
                         </span>
                       </div>
 
-                      <h2 className="font-bold text-slate-900 text-sm mt-3">
+                      <h2 className="font-bold text-slate-900 dark:text-[#F1F5F3] text-sm mt-3">
                         {masterTugas?.nama ?? '-'}
                       </h2>
-                      <p className="text-xs text-slate-700 mt-1 leading-relaxed">
+                      <p className="text-xs text-slate-700 dark:text-[#B7C9BE] mt-1 leading-relaxed">
                         {p.ket || masterTugas?.deskripsi || '-'}
                       </p>
                     </div>
 
-                    <div className="pt-3 border-t border-slate-200 flex items-center justify-between gap-3 text-xs">
+                    <div className="pt-3 border-t border-slate-200 dark:border-[#234230] flex items-center justify-between gap-3 text-xs">
                       <div className="min-w-0">
-                        <span className="text-[11px] text-slate-600 block">Petugas:</span>
-                        <span className="font-bold text-slate-900 truncate block">
+                        <span className="text-[11px] text-slate-600 dark:text-[#B7C9BE] block">
+                          Petugas:
+                        </span>
+                        <span className="font-bold text-slate-900 dark:text-[#F1F5F3] truncate block">
                           {pet?.nama ?? '-'}
                         </span>
                       </div>
@@ -197,7 +199,7 @@ export default function PenugasanPage() {
                             <span>Selesaikan</span>
                           </button>
                         ) : (
-                          <span className="text-emerald-900 font-bold text-xs inline-flex items-center gap-1 bg-emerald-100 px-2.5 py-1.5 rounded-md">
+                          <span className="text-emerald-900 dark:text-[#A7F3D0] font-bold text-xs inline-flex items-center gap-1 bg-emerald-100 dark:bg-[#0A3622] px-2.5 py-1.5 rounded-md">
                             <CheckIcon className="w-3.5 h-3.5" />
                             <span>Tuntas</span>
                           </span>

@@ -12,6 +12,7 @@ import {
   LinearScale,
   Tooltip,
 } from 'chart.js';
+import { useTheme } from '@/context/ThemeContext';
 import type { Absensi, Jabatan, Jadwal, Petugas } from '@/types/hris';
 
 Chart.register(
@@ -32,6 +33,7 @@ export const AttendanceChart = memo(function AttendanceChart({
   absensi: Absensi[];
   jadwal: Jadwal[];
 }) {
+  const { theme } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const instanceRef = useRef<Chart | null>(null);
 
@@ -39,6 +41,7 @@ export const AttendanceChart = memo(function AttendanceChart({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    const isDark = theme === 'dark';
     const hadirCount = absensi.filter((a) => a.status === 'Hadir').length;
     const izinCount = absensi.filter((a) => a.status === 'Izin').length;
     const sakitCount = absensi.filter((a) => a.status === 'Sakit').length;
@@ -57,8 +60,12 @@ export const AttendanceChart = memo(function AttendanceChart({
           {
             label: 'Jumlah Jadwal',
             data: [hadirCount, izinCount, sakitCount, belumCount],
-            backgroundColor: ['#15803d', '#1d4ed8', '#be123c', '#b45309'],
-            borderColor: ['#14532d', '#1e40af', '#9f1239', '#92400e'],
+            backgroundColor: isDark
+              ? ['#22c55e', '#60a5fa', '#fb7185', '#fbbf24']
+              : ['#15803d', '#1d4ed8', '#be123c', '#b45309'],
+            borderColor: isDark
+              ? ['#16a34a', '#3b82f6', '#f43f5e', '#f59e0b']
+              : ['#14532d', '#1e40af', '#9f1239', '#92400e'],
             borderWidth: 1,
             borderRadius: 6,
             maxBarThickness: 48,
@@ -71,7 +78,9 @@ export const AttendanceChart = memo(function AttendanceChart({
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: '#0f172a',
+            backgroundColor: isDark ? '#09130d' : '#0f172a',
+            borderColor: isDark ? '#528066' : 'transparent',
+            borderWidth: isDark ? 1 : 0,
             padding: 10,
             cornerRadius: 6,
           },
@@ -79,12 +88,19 @@ export const AttendanceChart = memo(function AttendanceChart({
         scales: {
           y: {
             beginAtZero: true,
-            ticks: { stepSize: 1, color: '#334155', font: { size: 11 } },
-            grid: { color: '#e2e7e2' },
+            ticks: {
+              stepSize: 1,
+              color: isDark ? '#B7C9BE' : '#334155',
+              font: { size: 11 },
+            },
+            grid: { color: isDark ? '#234230' : '#e2e7e2' },
           },
           x: {
             grid: { display: false },
-            ticks: { color: '#0f172a', font: { weight: 'bold', size: 11 } },
+            ticks: {
+              color: isDark ? '#F1F5F3' : '#0f172a',
+              font: { weight: 'bold', size: 11 },
+            },
           },
         },
       },
@@ -96,7 +112,7 @@ export const AttendanceChart = memo(function AttendanceChart({
         instanceRef.current = null;
       }
     };
-  }, [absensi, jadwal]);
+  }, [absensi, jadwal, theme]);
 
   return (
     <div className="relative h-64 w-full">
@@ -109,7 +125,7 @@ export const AttendanceChart = memo(function AttendanceChart({
   );
 });
 
-const DIVISION_COLORS = [
+const LIGHT_DIVISION_COLORS = [
   '#0F381E',
   '#15803D',
   '#0369A1',
@@ -120,6 +136,17 @@ const DIVISION_COLORS = [
   '#6D28D9',
 ];
 
+const DARK_DIVISION_COLORS = [
+  '#16a34a',
+  '#4ade80',
+  '#38bdf8',
+  '#818cf8',
+  '#fbbf24',
+  '#fb7185',
+  '#2dd4bf',
+  '#a78bfa',
+];
+
 export const DivisionChart = memo(function DivisionChart({
   jabatan,
   petugas,
@@ -127,6 +154,7 @@ export const DivisionChart = memo(function DivisionChart({
   jabatan: Jabatan[];
   petugas: Petugas[];
 }) {
+  const { theme } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const instanceRef = useRef<Chart | null>(null);
 
@@ -134,10 +162,12 @@ export const DivisionChart = memo(function DivisionChart({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    const isDark = theme === 'dark';
     const labels = jabatan.map((j) => j.nama);
     const counts = jabatan.map(
       (j) => petugas.filter((p) => p.jabatanId === j.id && p.status === 'Aktif').length
     );
+    const palette = isDark ? DARK_DIVISION_COLORS : LIGHT_DIVISION_COLORS;
 
     if (instanceRef.current) {
       instanceRef.current.destroy();
@@ -150,8 +180,8 @@ export const DivisionChart = memo(function DivisionChart({
         datasets: [
           {
             data: counts,
-            backgroundColor: labels.map((_, idx) => DIVISION_COLORS[idx % DIVISION_COLORS.length]),
-            borderColor: '#ffffff',
+            backgroundColor: labels.map((_, idx) => palette[idx % palette.length]),
+            borderColor: isDark ? '#102017' : '#ffffff',
             borderWidth: 2,
           },
         ],
@@ -165,13 +195,15 @@ export const DivisionChart = memo(function DivisionChart({
             position: 'right',
             labels: {
               boxWidth: 12,
-              color: '#0f172a',
+              color: isDark ? '#F1F5F3' : '#0f172a',
               font: { size: 11, weight: 600 },
               padding: 12,
             },
           },
           tooltip: {
-            backgroundColor: '#0f172a',
+            backgroundColor: isDark ? '#09130d' : '#0f172a',
+            borderColor: isDark ? '#528066' : 'transparent',
+            borderWidth: isDark ? 1 : 0,
             padding: 10,
             cornerRadius: 6,
           },
@@ -185,7 +217,7 @@ export const DivisionChart = memo(function DivisionChart({
         instanceRef.current = null;
       }
     };
-  }, [jabatan, petugas]);
+  }, [jabatan, petugas, theme]);
 
   return (
     <div className="relative h-64 w-full">

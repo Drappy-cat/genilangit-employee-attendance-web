@@ -1,10 +1,11 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --color-canvas: #f4f6f4;
-  --color-surface: #ffffff;
-  --color-surface-border: #e2e7e2;
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-surface-border: var(--border-subtle);
   --color-forest-50: #f0fdf4;
   --color-forest-100: #dcfce7;
   --color-forest-200: #bbf7d0;
@@ -18,11 +19,31 @@
   --color-forest-950: #0F381E;
 }
 
+:root {
+  color-scheme: light;
+  --bg-canvas: #f4f6f4;
+  --bg-surface: #ffffff;
+  --bg-subtle: #fafbfa;
+  --border-subtle: #e2e7e2;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --bg-canvas: #09130d;
+  --bg-surface: #102017;
+  --bg-subtle: #162b1f;
+  --border-subtle: #234230;
+  --text-primary: #f1f5f3;
+  --text-secondary: #b7c9be;
+}
+
 @layer base {
   html,
   body {
-    background-color: var(--color-canvas);
-    color: #0f172a;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
   }
 
   a[href],
@@ -56,6 +77,15 @@
   [tabindex]:focus-visible {
     outline: 2px solid #15803d;
     outline-offset: 2px;
+  }
+
+  .dark a:focus-visible,
+  .dark button:focus-visible,
+  .dark input:focus-visible,
+  .dark select:focus-visible,
+  .dark textarea:focus-visible,
+  .dark [tabindex]:focus-visible {
+    outline-color: #4ade80;
   }
 }
 
@@ -92,8 +122,10 @@
 }
 
 @media print {
+  html,
   body {
     background: #ffffff !important;
+    color: #0f172a !important;
   }
 
   .no-print {
@@ -107,5 +139,12 @@
     padding: 0 !important;
     border: none !important;
     box-shadow: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  #print-area * {
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
   }
 }

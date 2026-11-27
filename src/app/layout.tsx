@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+import { ThemeProvider } from '@/context/ThemeContext';
 import { HrisProvider } from '@/context/HrisContext';
 import { AppShell } from '@/components/AppShell';
 
@@ -17,17 +18,24 @@ export const metadata: Metadata = {
     'Sistem Informasi Manajemen Sumber Daya Manusia untuk Wisata Alam Genilangit, Kecamatan Poncol, Kabupaten Magetan.',
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('GENILANGIT_THEME');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={plusJakarta.variable}>
-      <body className="font-sans bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
-        <HrisProvider>
-          <AppShell>{children}</AppShell>
-        </HrisProvider>
+    <html lang="id" className={plusJakarta.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="font-sans bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased min-h-screen flex flex-col">
+        <ThemeProvider>
+          <HrisProvider>
+            <AppShell>{children}</AppShell>
+          </HrisProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
