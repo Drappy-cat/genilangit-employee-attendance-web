@@ -1,17 +1,17 @@
 'use client';
 
 import React from 'react';
-import { useHris } from '@/context/HrisContext';
+import { useToasts } from '@/context/HrisContext';
 import { CheckIcon, CloseIcon, WarningIcon } from '@/components/Icons';
 
 export function ToastContainer() {
-  const { toasts, dismissToast } = useHris();
+  const { toasts, dismissToast } = useToasts();
 
   return (
     <div
       aria-live="polite"
       aria-atomic="true"
-      className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0 no-print"
+      className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-4 left-3 right-3 sm:left-auto sm:right-4 z-50 flex flex-col gap-2 sm:max-w-sm sm:w-full pointer-events-none no-print"
     >
       {toasts.map((toast) => {
         const toneClasses =
@@ -39,7 +39,7 @@ export function ToastContainer() {
               type="button"
               onClick={() => dismissToast(toast.id)}
               aria-label="Tutup notifikasi"
-              className="p-1.5 rounded text-slate-200 hover:text-white hover:bg-white/10 shrink-0 min-h-[32px] min-w-[32px] flex items-center justify-center"
+              className="p-2 rounded text-slate-200 hover:text-white hover:bg-white/10 shrink-0 min-h-[44px] min-w-[44px] flex items-center justify-center"
             >
               <CloseIcon className="w-4 h-4" />
             </button>

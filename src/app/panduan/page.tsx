@@ -8,19 +8,19 @@ export default function PanduanPage() {
   const { mode, openModal, exportAccessSyncJson } = useHris();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <div className="pb-4 border-b border-[#e2e7e2] dark:border-[#234230] no-print">
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-[#F1F5F3] tracking-tight">
+        <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-[#F1F5F3] tracking-tight">
           Buku Panduan & Sinkronisasi Microsoft Access
         </h1>
-        <p className="text-sm text-slate-600 dark:text-[#B7C9BE] mt-0.5">
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-[#B7C9BE] mt-0.5">
           Panduan arsitektur 7 tabel GENILANGIT_HRIS.accdb, aturan integritas data, dan jembatan sinkronisasi ke Supabase / Vercel.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 space-y-5">
-          <section className="bg-white dark:bg-[#102017] p-6 rounded-xl border border-[#e2e7e2] dark:border-[#234230] space-y-3">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+        <div className="lg:col-span-2 space-y-4 sm:space-y-5">
+          <section className="bg-white dark:bg-[#102017] p-4 sm:p-6 rounded-xl border border-[#e2e7e2] dark:border-[#234230] space-y-3">
             <h2 className="text-base font-bold text-forest-950 dark:text-[#86EFAC]">
               Tentang Proyek GENILANGIT HRIS
             </h2>
@@ -33,12 +33,12 @@ export default function PanduanPage() {
             </p>
           </section>
 
-          <section className="bg-white dark:bg-[#102017] p-6 rounded-xl border border-[#e2e7e2] dark:border-[#234230] space-y-3">
+          <section className="bg-white dark:bg-[#102017] p-4 sm:p-6 rounded-xl border border-[#e2e7e2] dark:border-[#234230] space-y-3">
             <h2 className="text-base font-bold text-forest-950 dark:text-[#86EFAC]">
               Arsitektur Database 7 Tabel (Microsoft Access & PostgreSQL)
             </h2>
             <p className="text-xs text-slate-700 dark:text-[#B7C9BE] leading-relaxed">
-              Skema web di Supabase PostgreSQL (<code>supabase/schema.sql</code>) dirancang 1:1 mengikuti 7 tabel di file <code>GENILANGIT_HRIS.accdb</code>:
+              Skema web di Supabase PostgreSQL (<code className="break-all">supabase/schema.sql</code>) dirancang 1:1 mengikuti 7 tabel di file <code className="break-all">GENILANGIT_HRIS.accdb</code>:
             </p>
             <ul className="text-xs text-slate-800 dark:text-[#F1F5F3] space-y-2 list-disc pl-5 leading-relaxed">
               <li>
@@ -62,7 +62,7 @@ export default function PanduanPage() {
             </ul>
           </section>
 
-          <section className="bg-white dark:bg-[#102017] p-6 rounded-xl border border-[#e2e7e2] dark:border-[#234230] space-y-3">
+          <section className="bg-white dark:bg-[#102017] p-4 sm:p-6 rounded-xl border border-[#e2e7e2] dark:border-[#234230] space-y-3">
             <h2 className="text-base font-bold text-forest-950 dark:text-[#86EFAC]">
               Aturan Bisnis & Validasi Integritas Sistem
             </h2>
@@ -86,29 +86,29 @@ export default function PanduanPage() {
             </div>
           </section>
 
-          <section className="bg-white dark:bg-[#102017] p-6 rounded-xl border border-[#e2e7e2] dark:border-[#234230] space-y-3">
+          <section className="bg-white dark:bg-[#102017] p-4 sm:p-6 rounded-xl border border-[#e2e7e2] dark:border-[#234230] space-y-3">
             <h2 className="text-base font-bold text-forest-950 dark:text-[#86EFAC]">
               Cara Sinkronisasi dengan Microsoft Access (.accdb)
             </h2>
             <p className="text-xs text-slate-700 dark:text-[#B7C9BE] leading-relaxed">
-              Karena Vercel berjalan di server Linux serverless yang tidak mendukung driver Windows ODBC Access, proyek ini menyertakan jembatan skrip <code>scripts/sync_access.ps1</code>:
+              Karena Vercel berjalan di server Linux serverless yang tidak mendukung driver Windows ODBC Access, proyek ini menyertakan jembatan skrip <code className="break-all">scripts/sync_access.ps1</code>:
             </p>
-            <ol className="text-xs text-slate-800 dark:text-[#F1F5F3] space-y-2 list-decimal pl-5 leading-relaxed">
+            <ol className="text-xs text-slate-800 dark:text-[#F1F5F3] space-y-2.5 list-decimal pl-5 leading-relaxed">
               <li>
-                <strong>Ekspor dari Access ke Web:</strong> jalankan <code>.\scripts\sync_access.ps1 -Action ExportJson</code> lalu impor file <code>genilangit_accdb_sync.json</code> melalui tombol Sinkronisasi MS Access.
+                <strong>Ekspor dari Access ke Web:</strong> jalankan <code className="break-all">.\scripts\sync_access.ps1 -Action ExportJson</code> lalu impor file <code className="break-all">genilangit_accdb_sync.json</code> melalui tombol Sinkronisasi MS Access.
               </li>
               <li>
-                <strong>Dorong Langsung Access ke Supabase:</strong> jalankan <code>.\scripts\sync_access.ps1 -Action PushToSupabase</code> dengan mengisi URL dan Key Supabase.
+                <strong>Dorong Langsung Access ke Supabase:</strong> jalankan <code className="break-all">.\scripts\sync_access.ps1 -Action PushToSupabase</code> dengan mengisi URL dan Key Supabase.
               </li>
               <li>
-                <strong>Tarik Data Web Kembali ke Access:</strong> klik <em>Unduh Snapshot JSON Website</em>, simpan sebagai <code>scripts/genilangit_accdb_sync.json</code>, lalu jalankan <code>.\scripts\sync_access.ps1 -Action ImportJsonToAccess</code>.
+                <strong>Tarik Data Web Kembali ke Access:</strong> klik <em>Unduh Snapshot JSON Website</em>, simpan sebagai <code className="break-all">scripts/genilangit_accdb_sync.json</code>, lalu jalankan <code className="break-all">.\scripts\sync_access.ps1 -Action ImportJsonToAccess</code>.
               </li>
             </ol>
           </section>
         </div>
 
         <aside className="space-y-4 no-print">
-          <div className="bg-forest-950 dark:bg-[#123320] border border-transparent dark:border-[#2F6143] text-white p-5 rounded-xl space-y-3">
+          <div className="bg-forest-950 dark:bg-[#123320] border border-transparent dark:border-[#2F6143] text-white p-4 sm:p-5 rounded-xl space-y-3">
             <h2 className="font-bold text-sm">Panel Sinkronisasi & Cetak</h2>
             <p className="text-xs text-emerald-100 leading-relaxed">
               Mode penyimpanan aktif:{' '}

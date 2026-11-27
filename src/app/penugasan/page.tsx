@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { useHris } from '@/context/HrisContext';
 import { DataViewState, EmptyState } from '@/components/DataViewState';
+import { AssignmentStatusBadge, PriorityBadge } from '@/components/StatusBadges';
 import { CheckIcon, PlayIcon, PlusIcon } from '@/components/Icons';
 import type { PenugasanStatus } from '@/types/hris';
 
@@ -54,20 +55,20 @@ export default function PenugasanPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#e2e7e2] dark:border-[#234230]">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pb-4 border-b border-[#e2e7e2] dark:border-[#234230]">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-[#F1F5F3] tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-[#F1F5F3] tracking-tight">
             Distribusi & Monitoring Tugas
           </h1>
-          <p className="text-sm text-slate-600 dark:text-[#B7C9BE] mt-0.5 tabular-nums">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-[#B7C9BE] mt-0.5 tabular-nums">
             {counts.Selesai} dari {counts.Semua} penugasan lapangan telah diselesaikan ({completionPct}%).
           </p>
         </div>
         <button
           type="button"
           onClick={() => openModal('penugasan')}
-          className="bg-forest-700 hover:bg-forest-800 text-white px-4 min-h-[44px] rounded-lg text-sm font-semibold transition-colors inline-flex items-center gap-2 self-start sm:self-auto"
+          className="w-full sm:w-auto bg-forest-700 hover:bg-forest-800 text-white px-4 min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2"
         >
           <PlusIcon className="w-4 h-4" />
           <span>Beri Penugasan Baru</span>
@@ -75,9 +76,13 @@ export default function PenugasanPage() {
       </div>
 
       <DataViewState>
-        <div className="space-y-6">
-          <div className="bg-white dark:bg-[#102017] p-4 rounded-xl border border-[#e2e7e2] dark:border-[#234230] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter status tugas">
+        <div className="space-y-5 sm:space-y-6">
+          <div className="bg-white dark:bg-[#102017] p-3.5 sm:p-4 rounded-xl border border-[#e2e7e2] dark:border-[#234230] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div
+              className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto"
+              role="group"
+              aria-label="Filter status tugas"
+            >
               {FILTER_OPTIONS.map((option) => {
                 const selected = activeFilter === option;
                 return (
@@ -86,7 +91,7 @@ export default function PenugasanPage() {
                     type="button"
                     aria-pressed={selected}
                     onClick={() => setActiveFilter(option)}
-                    className={`px-3.5 min-h-[44px] rounded-lg text-xs font-bold transition-colors tabular-nums ${
+                    className={`px-3 sm:px-3.5 min-h-[44px] rounded-lg text-xs font-bold transition-colors tabular-nums ${
                       selected
                         ? 'bg-forest-700 text-white'
                         : 'bg-slate-50 dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-slate-300 dark:border-[#528066] hover:bg-slate-100 dark:hover:bg-[#1E3A2A]'
@@ -129,13 +134,6 @@ export default function PenugasanPage() {
                 const masterTugas = lookups.tugasById.get(p.tugasId);
                 const pet = lookups.petugasById.get(p.petugasId);
 
-                const prioBadgeClass =
-                  masterTugas?.prioritas === 'Tinggi'
-                    ? 'bg-rose-100 dark:bg-[#3B0D18] text-rose-900 dark:text-[#FECDD3]'
-                    : masterTugas?.prioritas === 'Sedang'
-                      ? 'bg-amber-100 dark:bg-[#2E1E08] text-amber-900 dark:text-[#FDE68A]'
-                      : 'bg-slate-200 dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3]';
-
                 const cardTone =
                   p.status === 'Sedang Dikerjakan'
                     ? 'border-amber-300 dark:border-amber-700 bg-amber-50/40 dark:bg-[#1D1B10]'
@@ -150,11 +148,7 @@ export default function PenugasanPage() {
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <span className={`px-2.5 py-1 rounded text-[11px] font-bold ${prioBadgeClass}`}>
-                          {masterTugas?.prioritas === 'Tinggi'
-                            ? 'Prioritas Tinggi'
-                            : masterTugas?.prioritas ?? 'Sedang'}
-                        </span>
+                        <PriorityBadge prioritas={masterTugas?.prioritas} verbose />
                         <span className="text-xs font-mono text-slate-600 dark:text-[#B7C9BE] font-semibold tabular-nums">
                           {p.tanggal}
                         </span>
@@ -183,7 +177,7 @@ export default function PenugasanPage() {
                             type="button"
                             disabled={busyId === p.id}
                             onClick={() => void handleStatusChange(p.id, 'Sedang Dikerjakan')}
-                            className="inline-flex items-center gap-1.5 bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs px-3 min-h-[40px] rounded-lg transition-colors"
+                            className="inline-flex items-center gap-1.5 bg-amber-700 hover:bg-amber-800 text-white font-bold text-xs px-3.5 min-h-[44px] rounded-lg transition-colors"
                           >
                             <PlayIcon className="w-3.5 h-3.5" />
                             <span>Mulai</span>
@@ -193,16 +187,13 @@ export default function PenugasanPage() {
                             type="button"
                             disabled={busyId === p.id}
                             onClick={() => void handleStatusChange(p.id, 'Selesai')}
-                            className="inline-flex items-center gap-1.5 bg-forest-700 hover:bg-forest-800 text-white font-bold text-xs px-3 min-h-[40px] rounded-lg transition-colors"
+                            className="inline-flex items-center gap-1.5 bg-forest-700 hover:bg-forest-800 text-white font-bold text-xs px-3.5 min-h-[44px] rounded-lg transition-colors"
                           >
                             <CheckIcon className="w-4 h-4" />
                             <span>Selesaikan</span>
                           </button>
                         ) : (
-                          <span className="text-emerald-900 dark:text-[#A7F3D0] font-bold text-xs inline-flex items-center gap-1 bg-emerald-100 dark:bg-[#0A3622] px-2.5 py-1.5 rounded-md">
-                            <CheckIcon className="w-3.5 h-3.5" />
-                            <span>Tuntas</span>
-                          </span>
+                          <AssignmentStatusBadge status="Selesai" />
                         )}
                       </div>
                     </div>

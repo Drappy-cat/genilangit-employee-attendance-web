@@ -106,18 +106,21 @@ export function buildCsvContent(
   const lines: string[] = [];
 
   if (type === 'petugas') {
+    const jabatanById = new Map(db.jabatan.map((j) => [j.id, j.nama]));
     lines.push('ID,Nama Petugas,Jenis Kelamin,No HP,Jabatan,Alamat,Tanggal Bergabung,Status');
     for (const p of db.petugas) {
-      const jab = db.jabatan.find((j) => j.id === p.jabatanId)?.nama ?? '';
+      const jab = jabatanById.get(p.jabatanId) ?? '';
       lines.push(
         [p.id, p.nama, p.jk, p.hp, jab, p.alamat, p.tgl, p.status].map(escapeCsvCell).join(',')
       );
     }
   } else if (type === 'jadwal') {
+    const petugasById = new Map(db.petugas.map((p) => [p.id, p.nama]));
+    const shiftById = new Map(db.shift.map((s) => [s.id, s]));
     lines.push('ID,Tanggal,Nama Petugas,Shift,Jam Mulai,Jam Selesai,Keterangan');
     for (const j of db.jadwal) {
-      const pet = db.petugas.find((p) => p.id === j.petugasId)?.nama ?? '';
-      const shf = db.shift.find((s) => s.id === j.shiftId);
+      const pet = petugasById.get(j.petugasId) ?? '';
+      const shf = shiftById.get(j.shiftId);
       lines.push(
         [j.id, j.tanggal, pet, shf?.nama ?? '', shf?.mulai ?? '', shf?.selesai ?? '', j.ket]
           .map(escapeCsvCell)
@@ -125,11 +128,14 @@ export function buildCsvContent(
       );
     }
   } else {
+    const jadwalById = new Map(db.jadwal.map((j) => [j.id, j]));
+    const petugasById = new Map(db.petugas.map((p) => [p.id, p.nama]));
+    const shiftById = new Map(db.shift.map((s) => [s.id, s.nama]));
     lines.push('ID Absensi,ID Jadwal,Tanggal,Nama Petugas,Shift,Jam Masuk,Jam Keluar,Status,Keterangan');
     for (const a of db.absensi) {
-      const jad = db.jadwal.find((j) => j.id === a.jadwalId);
-      const pet = db.petugas.find((p) => p.id === jad?.petugasId)?.nama ?? '';
-      const shf = db.shift.find((s) => s.id === jad?.shiftId)?.nama ?? '';
+      const jad = jadwalById.get(a.jadwalId);
+      const pet = jad ? (petugasById.get(jad.petugasId) ?? '') : '';
+      const shf = jad ? (shiftById.get(jad.shiftId) ?? '') : '';
       lines.push(
         [a.id, a.jadwalId, jad?.tanggal ?? '', pet, shf, a.masuk, a.keluar, a.status, a.ket]
           .map(escapeCsvCell)

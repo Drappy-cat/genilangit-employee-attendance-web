@@ -1,22 +1,83 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useHris } from '@/context/HrisContext';
+import { useHris, useHrisOverlay } from '@/context/HrisContext';
 import { getAvailableSchedulesForAttendance } from '@/lib/hris-logic';
 import { Modal } from '@/components/Modal';
 import { DownloadIcon, WarningIcon } from '@/components/Icons';
 import type { AbsensiStatus, Gender } from '@/types/hris';
 
 const INPUT_CLASS =
-  'w-full border border-slate-300 dark:border-[#528066] rounded-lg p-2.5 text-slate-900 dark:text-[#F1F5F3] bg-white dark:bg-[#09130D] focus:border-forest-700';
-const LABEL_CLASS = 'block font-bold text-slate-800 dark:text-[#F1F5F3] mb-1';
+  'w-full border border-slate-300 dark:border-[#528066] rounded-lg px-3 py-2.5 min-h-[44px] text-base sm:text-xs text-slate-900 dark:text-[#F1F5F3] bg-white dark:bg-[#09130D] focus:border-forest-700';
+const LABEL_CLASS = 'block text-xs font-bold text-slate-800 dark:text-[#F1F5F3] mb-1.5';
 const BTN_CANCEL_CLASS =
-  'px-4 min-h-[44px] rounded-lg bg-slate-100 dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-transparent dark:border-[#528066] font-bold hover:bg-slate-200 dark:hover:bg-[#1E3A2A]';
+  'w-full sm:w-auto px-4 min-h-[44px] rounded-lg bg-slate-100 dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-transparent dark:border-[#528066] text-xs font-bold hover:bg-slate-200 dark:hover:bg-[#1E3A2A] transition-colors';
 const BTN_SUBMIT_CLASS =
-  'px-5 min-h-[44px] rounded-lg bg-forest-700 text-white font-bold hover:bg-forest-800';
+  'w-full sm:w-auto px-5 min-h-[44px] rounded-lg bg-forest-700 text-white text-xs font-bold hover:bg-forest-800 disabled:opacity-60 transition-colors';
+
+function useModalSubmit(onClose: () => void) {
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  async function execute(action: () => Promise<void>, fallbackMessage: string) {
+    setSubmitting(true);
+    setFormError(null);
+    try {
+      await action();
+      onClose();
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : fallbackMessage);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return { submitting, formError, setFormError, execute };
+}
+
+function FormErrorAlert({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <div
+      role="alert"
+      className="bg-rose-50 dark:bg-[#3B0D18] border border-rose-300 dark:border-rose-700 text-rose-900 dark:text-[#FECDD3] px-3 py-2.5 rounded-lg text-xs font-semibold flex items-start gap-2"
+    >
+      <WarningIcon className="w-4 h-4 text-rose-700 dark:text-[#FECDD3] shrink-0 mt-0.5" />
+      <span>{message}</span>
+    </div>
+  );
+}
+
+function ModalFormActions({
+  onClose,
+  submitting,
+  submitLabel,
+  submitDisabled = false,
+}: {
+  onClose: () => void;
+  submitting: boolean;
+  submitLabel: string;
+  submitDisabled?: boolean;
+}) {
+  return (
+    <div className="pt-3 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 border-t border-slate-200 dark:border-[#234230]">
+      <button type="button" onClick={onClose} className={BTN_CANCEL_CLASS}>
+        Batal
+      </button>
+      <button
+        type="submit"
+        disabled={submitting || submitDisabled}
+        className={BTN_SUBMIT_CLASS}
+      >
+        {submitting ? 'Menyimpan...' : submitLabel}
+      </button>
+    </div>
+  );
+}
 
 export function AllModals() {
-  const { activeModal, preselectedJadwalId, closeModal } = useHris();
+  const { closeModal } = useHris();
+  const { activeModal, preselectedJadwalId } = useHrisOverlay();
 
   return (
     <>
@@ -33,19 +94,6 @@ export function AllModals() {
   );
 }
 
-function FormErrorAlert({ message }: { message: string | null }) {
-  if (!message) return null;
-  return (
-    <div
-      role="alert"
-      className="bg-rose-50 dark:bg-[#3B0D18] border border-rose-300 dark:border-rose-700 text-rose-900 dark:text-[#FECDD3] px-3 py-2.5 rounded-lg text-xs font-semibold flex items-start gap-2"
-    >
-      <WarningIcon className="w-4 h-4 text-rose-700 dark:text-[#FECDD3] shrink-0 mt-0.5" />
-      <span>{message}</span>
-    </div>
-  );
-}
-
 function PetugasModal({ onClose }: { onClose: () => void }) {
   const { db, todayIso, addPetugas } = useHris();
   const [nama, setNama] = useState('');
@@ -54,38 +102,32 @@ function PetugasModal({ onClose }: { onClose: () => void }) {
   const [hp, setHp] = useState('');
   const [tgl, setTgl] = useState(todayIso);
   const [alamat, setAlamat] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const { submitting, formError, setFormError, execute } = useModalSubmit(onClose);
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!nama.trim()) {
       setFormError('Nama lengkap petugas wajib diisi.');
       return;
     }
-    setSubmitting(true);
-    setFormError(null);
-    try {
-      await addPetugas({
-        nama: nama.trim(),
-        jk,
-        jabatanId,
-        hp: hp.trim() || '-',
-        tgl,
-        alamat: alamat.trim() || '-',
-        status: 'Aktif',
-      });
-      onClose();
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Gagal menyimpan petugas.');
-    } finally {
-      setSubmitting(false);
-    }
+    void execute(
+      () =>
+        addPetugas({
+          nama: nama.trim(),
+          jk,
+          jabatanId,
+          hp: hp.trim() || '-',
+          tgl,
+          alamat: alamat.trim() || '-',
+          status: 'Aktif',
+        }),
+      'Gagal menyimpan petugas.'
+    );
   }
 
   return (
     <Modal open title="Tambah Petugas Wisata Baru" onClose={onClose}>
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <FormErrorAlert message={formError} />
         <div>
           <label htmlFor="m-petugas-nama" className={LABEL_CLASS}>
@@ -145,7 +187,7 @@ function PetugasModal({ onClose }: { onClose: () => void }) {
             </label>
             <input
               id="m-petugas-hp"
-              type="text"
+              type="tel"
               value={hp}
               onChange={(e) => setHp(e.target.value)}
               placeholder="08xx-xxxx-xxxx"
@@ -181,14 +223,7 @@ function PetugasModal({ onClose }: { onClose: () => void }) {
           />
         </div>
 
-        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-[#234230]">
-          <button type="button" onClick={onClose} className={BTN_CANCEL_CLASS}>
-            Batal
-          </button>
-          <button type="submit" disabled={submitting} className={BTN_SUBMIT_CLASS}>
-            {submitting ? 'Menyimpan...' : 'Simpan Petugas'}
-          </button>
-        </div>
+        <ModalFormActions onClose={onClose} submitting={submitting} submitLabel="Simpan Petugas" />
       </form>
     </Modal>
   );
@@ -198,30 +233,23 @@ function JabatanModal({ onClose }: { onClose: () => void }) {
   const { addJabatan } = useHris();
   const [nama, setNama] = useState('');
   const [deskripsi, setDeskripsi] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const { submitting, formError, setFormError, execute } = useModalSubmit(onClose);
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!nama.trim()) {
       setFormError('Nama jabatan wajib diisi.');
       return;
     }
-    setSubmitting(true);
-    setFormError(null);
-    try {
-      await addJabatan({ nama: nama.trim(), deskripsi: deskripsi.trim() });
-      onClose();
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Gagal menambah jabatan.');
-    } finally {
-      setSubmitting(false);
-    }
+    void execute(
+      () => addJabatan({ nama: nama.trim(), deskripsi: deskripsi.trim() }),
+      'Gagal menambah jabatan.'
+    );
   }
 
   return (
     <Modal open title="Tambah Master Jabatan Baru" onClose={onClose} maxWidthClass="max-w-md">
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <FormErrorAlert message={formError} />
         <div>
           <label htmlFor="m-jabatan-nama" className={LABEL_CLASS}>
@@ -250,14 +278,7 @@ function JabatanModal({ onClose }: { onClose: () => void }) {
             className={INPUT_CLASS}
           />
         </div>
-        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-[#234230]">
-          <button type="button" onClick={onClose} className={BTN_CANCEL_CLASS}>
-            Batal
-          </button>
-          <button type="submit" disabled={submitting} className={BTN_SUBMIT_CLASS}>
-            {submitting ? 'Menyimpan...' : 'Simpan Jabatan'}
-          </button>
-        </div>
+        <ModalFormActions onClose={onClose} submitting={submitting} submitLabel="Simpan Jabatan" />
       </form>
     </Modal>
   );
@@ -268,10 +289,9 @@ function ShiftModal({ onClose }: { onClose: () => void }) {
   const [nama, setNama] = useState('');
   const [mulai, setMulai] = useState('08:00');
   const [selesai, setSelesai] = useState('16:00');
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const { submitting, formError, setFormError, execute } = useModalSubmit(onClose);
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!nama.trim()) {
       setFormError('Nama shift wajib diisi.');
@@ -281,21 +301,12 @@ function ShiftModal({ onClose }: { onClose: () => void }) {
       setFormError('Jam selesai harus lebih akhir daripada jam mulai.');
       return;
     }
-    setSubmitting(true);
-    setFormError(null);
-    try {
-      await addShift({ nama: nama.trim(), mulai, selesai });
-      onClose();
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Gagal menambah shift.');
-    } finally {
-      setSubmitting(false);
-    }
+    void execute(() => addShift({ nama: nama.trim(), mulai, selesai }), 'Gagal menambah shift.');
   }
 
   return (
     <Modal open title="Tambah Shift Kerja Operasional" onClose={onClose} maxWidthClass="max-w-md">
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <FormErrorAlert message={formError} />
         <div>
           <label htmlFor="m-shift-nama" className={LABEL_CLASS}>
@@ -311,7 +322,7 @@ function ShiftModal({ onClose }: { onClose: () => void }) {
             className={INPUT_CLASS}
           />
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label htmlFor="m-shift-mulai" className={LABEL_CLASS}>
               Jam Mulai *
@@ -339,51 +350,38 @@ function ShiftModal({ onClose }: { onClose: () => void }) {
             />
           </div>
         </div>
-        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-[#234230]">
-          <button type="button" onClick={onClose} className={BTN_CANCEL_CLASS}>
-            Batal
-          </button>
-          <button type="submit" disabled={submitting} className={BTN_SUBMIT_CLASS}>
-            {submitting ? 'Menyimpan...' : 'Simpan Shift'}
-          </button>
-        </div>
+        <ModalFormActions onClose={onClose} submitting={submitting} submitLabel="Simpan Shift" />
       </form>
     </Modal>
   );
 }
 
 function JadwalModal({ onClose }: { onClose: () => void }) {
-  const { db, todayIso, addJadwal } = useHris();
-  const activePetugas = db.petugas.filter((p) => p.status === 'Aktif');
+  const { db, lookups, todayIso, addJadwal } = useHris();
+  const { activePetugas } = lookups;
   const [petugasId, setPetugasId] = useState<number>(activePetugas[0]?.id ?? 1);
   const [shiftId, setShiftId] = useState<number>(db.shift[0]?.id ?? 1);
   const [tanggal, setTanggal] = useState(todayIso);
   const [ket, setKet] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const { submitting, formError, execute } = useModalSubmit(onClose);
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSubmitting(true);
-    setFormError(null);
-    try {
-      await addJadwal({
-        petugasId,
-        shiftId,
-        tanggal,
-        ket: ket.trim() || 'Jadwal reguler',
-      });
-      onClose();
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Gagal membuat jadwal.');
-    } finally {
-      setSubmitting(false);
-    }
+    void execute(
+      () =>
+        addJadwal({
+          petugasId,
+          shiftId,
+          tanggal,
+          ket: ket.trim() || 'Jadwal reguler',
+        }),
+      'Gagal membuat jadwal.'
+    );
   }
 
   return (
     <Modal open title="Atur Jadwal Petugas" onClose={onClose} maxWidthClass="max-w-md">
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <FormErrorAlert message={formError} />
         <div>
           <label htmlFor="m-jadwal-petugas" className={LABEL_CLASS}>
@@ -397,7 +395,7 @@ function JadwalModal({ onClose }: { onClose: () => void }) {
             className={INPUT_CLASS}
           >
             {activePetugas.map((p) => {
-              const jab = db.jabatan.find((j) => j.id === p.jabatanId)?.nama ?? '-';
+              const jab = lookups.jabatanById.get(p.jabatanId)?.nama ?? '-';
               return (
                 <option key={p.id} value={p.id}>
                   {p.nama} ({jab})
@@ -454,25 +452,20 @@ function JadwalModal({ onClose }: { onClose: () => void }) {
           />
         </div>
 
-        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-[#234230]">
-          <button type="button" onClick={onClose} className={BTN_CANCEL_CLASS}>
-            Batal
-          </button>
-          <button
-            type="submit"
-            disabled={submitting || activePetugas.length === 0}
-            className={BTN_SUBMIT_CLASS}
-          >
-            {submitting ? 'Menyimpan...' : 'Simpan Jadwal'}
-          </button>
-        </div>
+        <ModalFormActions
+          onClose={onClose}
+          submitting={submitting}
+          submitLabel="Simpan Jadwal"
+          submitDisabled={activePetugas.length === 0}
+        />
       </form>
     </Modal>
   );
 }
 
 function AbsensiModal({ onClose }: { onClose: () => void }) {
-  const { db, preselectedJadwalId, addAbsensi } = useHris();
+  const { db, lookups, addAbsensi } = useHris();
+  const { preselectedJadwalId } = useHrisOverlay();
   const availableJadwals = getAvailableSchedulesForAttendance(db.jadwal, db.absensi);
   const [jadwalId, setJadwalId] = useState<number>(
     preselectedJadwalId ?? availableJadwals[0]?.id ?? 0
@@ -481,43 +474,37 @@ function AbsensiModal({ onClose }: { onClose: () => void }) {
   const [masuk, setMasuk] = useState('07:00');
   const [keluar, setKeluar] = useState('14:10');
   const [ket, setKet] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const { submitting, formError, setFormError, execute } = useModalSubmit(onClose);
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!jadwalId) {
       setFormError('Tidak ada jadwal tersedia yang perlu dicatat absensinya.');
       return;
     }
-    setSubmitting(true);
-    setFormError(null);
-    try {
-      await addAbsensi({
-        jadwalId,
-        status,
-        masuk: status === 'Hadir' ? masuk : '',
-        keluar: status === 'Hadir' ? keluar : '',
-        ket: ket.trim(),
-      });
-      onClose();
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Gagal menyimpan absensi.');
-    } finally {
-      setSubmitting(false);
-    }
+    void execute(
+      () =>
+        addAbsensi({
+          jadwalId,
+          status,
+          masuk: status === 'Hadir' ? masuk : '',
+          keluar: status === 'Hadir' ? keluar : '',
+          ket: ket.trim(),
+        }),
+      'Gagal menyimpan absensi.'
+    );
   }
 
   return (
     <Modal open title="Pencatatan Kehadiran" onClose={onClose} maxWidthClass="max-w-md">
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <FormErrorAlert message={formError} />
         <div>
           <label htmlFor="m-absen-jadwal" className={LABEL_CLASS}>
             Pilih Jadwal Petugas *
           </label>
           {availableJadwals.length === 0 ? (
-            <p className="p-3 bg-slate-50 dark:bg-[#162B1F] border border-slate-200 dark:border-[#234230] rounded-lg text-slate-700 dark:text-[#B7C9BE]">
+            <p className="p-3 text-xs bg-slate-50 dark:bg-[#162B1F] border border-slate-200 dark:border-[#234230] rounded-lg text-slate-700 dark:text-[#B7C9BE]">
               Seluruh jadwal yang ada sudah memiliki catatan absensi. Buat jadwal baru terlebih dahulu untuk mencatat kehadiran berikutnya.
             </p>
           ) : (
@@ -529,8 +516,8 @@ function AbsensiModal({ onClose }: { onClose: () => void }) {
               className={INPUT_CLASS}
             >
               {availableJadwals.map((j) => {
-                const pet = db.petugas.find((p) => p.id === j.petugasId)?.nama ?? '-';
-                const shf = db.shift.find((s) => s.id === j.shiftId)?.nama ?? '-';
+                const pet = lookups.petugasById.get(j.petugasId)?.nama ?? '-';
+                const shf = lookups.shiftById.get(j.shiftId)?.nama ?? '-';
                 return (
                   <option key={j.id} value={j.id}>
                     {j.tanggal} - {pet} ({shf})
@@ -559,7 +546,7 @@ function AbsensiModal({ onClose }: { onClose: () => void }) {
         </div>
 
         {status === 'Hadir' && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label htmlFor="m-absen-in" className={LABEL_CLASS}>
                 Jam Masuk
@@ -601,56 +588,44 @@ function AbsensiModal({ onClose }: { onClose: () => void }) {
           />
         </div>
 
-        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-[#234230]">
-          <button type="button" onClick={onClose} className={BTN_CANCEL_CLASS}>
-            Batal
-          </button>
-          <button
-            type="submit"
-            disabled={submitting || availableJadwals.length === 0}
-            className={BTN_SUBMIT_CLASS}
-          >
-            {submitting ? 'Menyimpan...' : 'Simpan Absensi'}
-          </button>
-        </div>
+        <ModalFormActions
+          onClose={onClose}
+          submitting={submitting}
+          submitLabel="Simpan Absensi"
+          submitDisabled={availableJadwals.length === 0}
+        />
       </form>
     </Modal>
   );
 }
 
 function PenugasanModal({ onClose }: { onClose: () => void }) {
-  const { db, todayIso, addPenugasan } = useHris();
-  const activePetugas = db.petugas.filter((p) => p.status === 'Aktif');
+  const { db, lookups, todayIso, addPenugasan } = useHris();
+  const { activePetugas } = lookups;
   const [petugasId, setPetugasId] = useState<number>(activePetugas[0]?.id ?? 1);
   const [tugasId, setTugasId] = useState<number>(db.tugas[0]?.id ?? 1);
   const [tanggal, setTanggal] = useState(todayIso);
   const [ket, setKet] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const { submitting, formError, execute } = useModalSubmit(onClose);
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSubmitting(true);
-    setFormError(null);
-    try {
-      await addPenugasan({
-        petugasId,
-        tugasId,
-        tanggal,
-        status: 'Belum Dikerjakan',
-        ket: ket.trim(),
-      });
-      onClose();
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Gagal menyimpan penugasan.');
-    } finally {
-      setSubmitting(false);
-    }
+    void execute(
+      () =>
+        addPenugasan({
+          petugasId,
+          tugasId,
+          tanggal,
+          status: 'Belum Dikerjakan',
+          ket: ket.trim(),
+        }),
+      'Gagal menyimpan penugasan.'
+    );
   }
 
   return (
     <Modal open title="Delegasi Tugas Lapangan" onClose={onClose} maxWidthClass="max-w-md">
-      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <FormErrorAlert message={formError} />
         <div>
           <label htmlFor="m-tugas-petugas" className={LABEL_CLASS}>
@@ -718,18 +693,12 @@ function PenugasanModal({ onClose }: { onClose: () => void }) {
           />
         </div>
 
-        <div className="pt-3 flex justify-end gap-2 border-t border-slate-200 dark:border-[#234230]">
-          <button type="button" onClick={onClose} className={BTN_CANCEL_CLASS}>
-            Batal
-          </button>
-          <button
-            type="submit"
-            disabled={submitting || activePetugas.length === 0}
-            className={BTN_SUBMIT_CLASS}
-          >
-            {submitting ? 'Menyimpan...' : 'Simpan Penugasan'}
-          </button>
-        </div>
+        <ModalFormActions
+          onClose={onClose}
+          submitting={submitting}
+          submitLabel="Simpan Penugasan"
+          submitDisabled={activePetugas.length === 0}
+        />
       </form>
     </Modal>
   );
@@ -777,7 +746,7 @@ function AccessSyncModal({ onClose }: { onClose: () => void }) {
             </span>
           </p>
           <p className="leading-relaxed">
-            Aplikasi cloud di Vercel tidak dapat membaca file <code>.accdb</code> lokal Windows secara langsung. Gunakan jembatan skrip PowerShell <code>scripts/sync_access.ps1</code> untuk menyinkronkan data antara <code>GENILANGIT_HRIS.accdb</code> dan website ini.
+            Aplikasi cloud di Vercel tidak dapat membaca file <code className="break-all">.accdb</code> lokal Windows secara langsung. Gunakan jembatan skrip PowerShell <code className="break-all">scripts/sync_access.ps1</code> untuk menyinkronkan data antara <code className="break-all">GENILANGIT_HRIS.accdb</code> dan website ini.
           </p>
         </div>
 
@@ -786,11 +755,11 @@ function AccessSyncModal({ onClose }: { onClose: () => void }) {
             1. Impor dari GENILANGIT_HRIS.accdb ke Website
           </p>
           <p className="leading-relaxed">
-            Jalankan <code>.\scripts\sync_access.ps1 -Action ExportJson</code> di Windows, lalu unggah file <code>genilangit_accdb_sync.json</code> di bawah ini:
+            Jalankan <code className="break-all">.\scripts\sync_access.ps1 -Action ExportJson</code> di Windows, lalu unggah file <code className="break-all">genilangit_accdb_sync.json</code> di bawah ini:
           </p>
           <label
             htmlFor="access-json-upload"
-            className="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-lg bg-forest-700 hover:bg-forest-800 text-white font-bold transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-lg bg-forest-700 hover:bg-forest-800 text-white font-bold transition-colors"
           >
             <span>{importing ? 'Mengimpor...' : 'Pilih File JSON Ekspor Access'}</span>
             <input
@@ -809,12 +778,12 @@ function AccessSyncModal({ onClose }: { onClose: () => void }) {
             2. Ekspor dari Website untuk Disimpan ke Access
           </p>
           <p className="leading-relaxed">
-            Unduh seluruh perubahan data dari website dalam format JSON, lalu jalankan <code>.\scripts\sync_access.ps1 -Action ImportJsonToAccess</code> untuk memperbarui file <code>GENILANGIT_HRIS.accdb</code>.
+            Unduh seluruh perubahan data dari website dalam format JSON, lalu jalankan <code className="break-all">.\scripts\sync_access.ps1 -Action ImportJsonToAccess</code> untuk memperbarui file <code className="break-all">GENILANGIT_HRIS.accdb</code>.
           </p>
           <button
             type="button"
             onClick={exportAccessSyncJson}
-            className="inline-flex items-center gap-2 px-4 min-h-[44px] rounded-lg bg-white dark:bg-[#162B1F] border border-slate-300 dark:border-[#528066] hover:bg-slate-100 dark:hover:bg-[#1E3A2A] text-slate-900 dark:text-[#F1F5F3] font-bold transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-lg bg-white dark:bg-[#162B1F] border border-slate-300 dark:border-[#528066] hover:bg-slate-100 dark:hover:bg-[#1E3A2A] text-slate-900 dark:text-[#F1F5F3] font-bold transition-colors"
           >
             <DownloadIcon className="w-4 h-4 text-forest-800 dark:text-[#86EFAC]" />
             <span>Unduh Snapshot JSON Website</span>

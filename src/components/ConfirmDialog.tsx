@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useEffect, useId, useState } from 'react';
-import { useHris } from '@/context/HrisContext';
+import { useHris, useHrisOverlay } from '@/context/HrisContext';
 
 export function ConfirmDialog() {
-  const { confirmDialog, closeConfirm, showToast } = useHris();
+  const { closeConfirm, showToast } = useHris();
+  const { confirmDialog } = useHrisOverlay();
   const [submitting, setSubmitting] = useState(false);
   const titleId = useId();
   const descId = useId();
@@ -56,12 +57,12 @@ export function ConfirmDialog() {
         <p id={descId} className="text-sm text-slate-600 dark:text-[#B7C9BE] leading-relaxed">
           {confirmDialog.message}
         </p>
-        <div className="pt-2 flex flex-wrap justify-end gap-2 border-t border-slate-100 dark:border-[#234230]">
+        <div className="pt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 border-t border-slate-100 dark:border-[#234230]">
           <button
             type="button"
             disabled={submitting}
             onClick={closeConfirm}
-            className="px-4 min-h-[44px] rounded-lg bg-slate-100 dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-transparent dark:border-[#528066] text-xs font-bold hover:bg-slate-200 dark:hover:bg-[#1E3A2A] transition-colors"
+            className="w-full sm:w-auto px-4 min-h-[44px] rounded-lg bg-slate-100 dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-transparent dark:border-[#528066] text-xs font-bold hover:bg-slate-200 dark:hover:bg-[#1E3A2A] transition-colors"
           >
             Batal
           </button>
@@ -69,7 +70,7 @@ export function ConfirmDialog() {
             type="button"
             disabled={submitting}
             onClick={() => void handleConfirm()}
-            className={`px-4 min-h-[44px] rounded-lg text-white text-xs font-bold transition-colors ${
+            className={`w-full sm:w-auto px-4 min-h-[44px] rounded-lg text-white text-xs font-bold transition-colors ${
               confirmDialog.destructive
                 ? 'bg-rose-700 hover:bg-rose-800'
                 : 'bg-forest-700 hover:bg-forest-800'

@@ -85,19 +85,19 @@ export function DataViewState({ children }: { children: React.ReactNode }) {
               </p>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2">
             <button
               type="button"
               disabled={seeding}
               onClick={() => void handleSeed()}
-              className="px-3.5 min-h-[44px] rounded-lg bg-forest-700 hover:bg-forest-800 text-white text-xs font-bold transition-colors"
+              className="w-full sm:w-auto px-3.5 min-h-[44px] rounded-lg bg-forest-700 hover:bg-forest-800 text-white text-xs font-bold transition-colors"
             >
               {seeding ? 'Mengisi Data...' : 'Muat Data Awal (12 Petugas)'}
             </button>
             <button
               type="button"
               onClick={() => openModal('access-sync')}
-              className="px-3.5 min-h-[44px] rounded-lg bg-white dark:bg-[#102017] hover:bg-slate-100 dark:hover:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-slate-300 dark:border-[#528066] text-xs font-bold transition-colors"
+              className="w-full sm:w-auto px-3.5 min-h-[44px] rounded-lg bg-white dark:bg-[#102017] hover:bg-slate-100 dark:hover:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-slate-300 dark:border-[#528066] text-xs font-bold transition-colors"
             >
               Impor dari Access JSON
             </button>

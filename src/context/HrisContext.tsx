@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { createDefaultDatabase } from '@/data/seed';
@@ -54,7 +55,7 @@ export type ActiveModalType =
   | 'penugasan'
   | 'access-sync';
 
-interface ConfirmState {
+export interface ConfirmState {
   title: string;
   message: string;
   confirmLabel: string;
@@ -69,6 +70,8 @@ export interface HrisLookups {
   petugasById: Map<number, Petugas>;
   jadwalById: Map<number, Jadwal>;
   absensiByJadwalId: Map<number, Absensi>;
+  activePetugas: Petugas[];
+  activePetugasByJabatanId: Map<number, Petugas[]>;
 }
 
 interface HrisContextValue {
@@ -79,12 +82,7 @@ interface HrisContextValue {
   isLoading: boolean;
   error: string | null;
   isEmptyCloud: boolean;
-  toasts: ToastItem[];
-  activeModal: ActiveModalType;
-  preselectedJadwalId: number | null;
-  confirmDialog: ConfirmState | null;
   showToast: (message: string, tone?: ToastItem['tone']) => void;
-  dismissToast: (id: string) => void;
   openModal: (modal: ActiveModalType, jadwalId?: number) => void;
   closeModal: () => void;
   requestConfirm: (state: ConfirmState) => void;
@@ -106,7 +104,20 @@ interface HrisContextValue {
   resetSimulationData: () => void;
 }
 
+interface ToastContextValue {
+  toasts: ToastItem[];
+  dismissToast: (id: string) => void;
+}
+
+interface OverlayContextValue {
+  activeModal: ActiveModalType;
+  preselectedJadwalId: number | null;
+  confirmDialog: ConfirmState | null;
+}
+
 const HrisContext = createContext<HrisContextValue | null>(null);
+const ToastContext = createContext<ToastContextValue | null>(null);
+const OverlayContext = createContext<OverlayContextValue | null>(null);
 
 const EMPTY_DATABASE: HrisDatabase = {
   jabatan: [],
@@ -117,6 +128,18 @@ const EMPTY_DATABASE: HrisDatabase = {
   absensi: [],
   penugasan: [],
 };
+
+function triggerBrowserDownload(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  // Delay revocation slightly so mobile browsers complete saving the blob URL
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 export function HrisProvider({ children }: { children: React.ReactNode }) {
   const [db, setDb] = useState<HrisDatabase>(EMPTY_DATABASE);
@@ -130,16 +153,48 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
   const [preselectedJadwalId, setPreselectedJadwalId] = useState<number | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmState | null>(null);
 
+  const dbRef = useRef<HrisDatabase>(db);
+  const modeRef = useRef<StorageMode>(mode);
+
+  useEffect(() => {
+    dbRef.current = db;
+    modeRef.current = mode;
+  }, [db, mode]);
+
   const lookups = useMemo<HrisLookups>(() => {
+    const activePetugas: Petugas[] = [];
+    const activePetugasByJabatanId = new Map<number, Petugas[]>();
+    const petugasById = new Map<number, Petugas>();
+
+    for (const p of db.petugas) {
+      petugasById.set(p.id, p);
+      if (p.status === 'Aktif') {
+        activePetugas.push(p);
+        const list = activePetugasByJabatanId.get(p.jabatanId);
+        if (list) {
+          list.push(p);
+        } else {
+          activePetugasByJabatanId.set(p.jabatanId, [p]);
+        }
+      }
+    }
+
     return {
       jabatanById: new Map(db.jabatan.map((j) => [j.id, j])),
       shiftById: new Map(db.shift.map((s) => [s.id, s])),
       tugasById: new Map(db.tugas.map((t) => [t.id, t])),
-      petugasById: new Map(db.petugas.map((p) => [p.id, p])),
+      petugasById,
       jadwalById: new Map(db.jadwal.map((j) => [j.id, j])),
       absensiByJadwalId: new Map(db.absensi.map((a) => [a.jadwalId, a])),
+      activePetugas,
+      activePetugasByJabatanId,
     };
   }, [db]);
+
+  const lookupsRef = useRef<HrisLookups>(lookups);
+  useEffect(() => {
+    lookupsRef.current = lookups;
+  }, [lookups]);
 
   const showToast = useCallback((message: string, tone: ToastItem['tone'] = 'success') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -163,8 +218,7 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
       setMode(res.mode);
       setIsEmptyCloud(res.isEmptyCloud);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Gagal memuat data HRIS.';
-      setError(msg);
+      setError(err instanceof Error ? err.message : 'Gagal memuat data HRIS.');
     } finally {
       setIsLoading(false);
     }
@@ -182,8 +236,7 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
         setTodayIso(getRelativeDateStr(0));
       } catch (err) {
         if (cancelled) return;
-        const msg = err instanceof Error ? err.message : 'Gagal memuat data HRIS.';
-        setError(msg);
+        setError(err instanceof Error ? err.message : 'Gagal memuat data HRIS.');
       } finally {
         if (!cancelled) {
           setIsLoading(false);
@@ -196,18 +249,15 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const persistLocal = useCallback(
-    (updater: (prev: HrisDatabase) => HrisDatabase) => {
-      setDb((prev) => {
-        const next = updater(prev);
-        if (mode === 'local') {
-          saveLocalDatabase(next);
-        }
-        return next;
-      });
-    },
-    [mode]
-  );
+  const persistLocal = useCallback((updater: (prev: HrisDatabase) => HrisDatabase) => {
+    setDb((prev) => {
+      const next = updater(prev);
+      if (modeRef.current === 'local') {
+        saveLocalDatabase(next);
+      }
+      return next;
+    });
+  }, []);
 
   const openModal = useCallback((modal: ActiveModalType, jadwalId?: number) => {
     setPreselectedJadwalId(jadwalId ?? null);
@@ -229,19 +279,19 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
 
   const addPetugas = useCallback(
     async (input: Omit<Petugas, 'id'>) => {
-      const created = await insertPetugas(mode, db, input);
+      const created = await insertPetugas(modeRef.current, dbRef.current, input);
       persistLocal((prev) => ({ ...prev, petugas: [...prev.petugas, created] }));
       showToast(`Petugas ${created.nama} berhasil ditambahkan.`, 'success');
     },
-    [db, mode, persistLocal, showToast]
+    [persistLocal, showToast]
   );
 
   const togglePetugasStatus = useCallback(
     async (petugasId: number) => {
-      const target = lookups.petugasById.get(petugasId);
+      const target = lookupsRef.current.petugasById.get(petugasId);
       if (!target) return;
       const nextStatus = target.status === 'Aktif' ? 'Tidak Aktif' : 'Aktif';
-      await updatePetugasStatusInStore(mode, petugasId, nextStatus);
+      await updatePetugasStatusInStore(modeRef.current, petugasId, nextStatus);
       persistLocal((prev) => ({
         ...prev,
         petugas: prev.petugas.map((p) =>
@@ -250,39 +300,40 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
       }));
       showToast(`Status ${target.nama} diubah menjadi ${nextStatus}.`, 'success');
     },
-    [lookups.petugasById, mode, persistLocal, showToast]
+    [persistLocal, showToast]
   );
 
   const addJabatan = useCallback(
     async (input: Omit<Jabatan, 'id'>) => {
-      const created = await insertJabatan(mode, db, input);
+      const created = await insertJabatan(modeRef.current, dbRef.current, input);
       persistLocal((prev) => ({ ...prev, jabatan: [...prev.jabatan, created] }));
       showToast(`Jabatan ${created.nama} berhasil ditambahkan.`, 'success');
     },
-    [db, mode, persistLocal, showToast]
+    [persistLocal, showToast]
   );
 
   const addShift = useCallback(
     async (input: Omit<Shift, 'id'>) => {
-      const created = await insertShift(mode, db, input);
+      const created = await insertShift(modeRef.current, dbRef.current, input);
       persistLocal((prev) => ({ ...prev, shift: [...prev.shift, created] }));
       showToast(`Shift ${created.nama} berhasil ditambahkan.`, 'success');
     },
-    [db, mode, persistLocal, showToast]
+    [persistLocal, showToast]
   );
 
   const addJadwal = useCallback(
     async (input: Omit<Jadwal, 'id'>) => {
-      if (hasScheduleConflict(db.jadwal, input.petugasId, input.tanggal, input.shiftId)) {
+      const currentDb = dbRef.current;
+      if (hasScheduleConflict(currentDb.jadwal, input.petugasId, input.tanggal, input.shiftId)) {
         throw new Error(
           'Jadwal bentrok: petugas ini sudah terdaftar pada tanggal dan shift yang sama.'
         );
       }
-      const created = await insertJadwal(mode, db, input);
+      const created = await insertJadwal(modeRef.current, currentDb, input);
       persistLocal((prev) => ({ ...prev, jadwal: [...prev.jadwal, created] }));
       showToast('Jadwal kerja berhasil dibuat.', 'success');
     },
-    [db, mode, persistLocal, showToast]
+    [persistLocal, showToast]
   );
 
   const deleteJadwal = useCallback(
@@ -294,7 +345,7 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
         confirmLabel: 'Hapus Jadwal',
         destructive: true,
         onConfirm: async () => {
-          await removeJadwalInStore(mode, jadwalId);
+          await removeJadwalInStore(modeRef.current, jadwalId);
           persistLocal((prev) => ({
             ...prev,
             jadwal: prev.jadwal.filter((j) => j.id !== jadwalId),
@@ -304,33 +355,34 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
         },
       });
     },
-    [mode, persistLocal, requestConfirm, showToast]
+    [persistLocal, requestConfirm, showToast]
   );
 
   const addAbsensi = useCallback(
     async (input: Omit<Absensi, 'id'>) => {
-      if (hasAttendanceForSchedule(db.absensi, input.jadwalId)) {
+      const currentDb = dbRef.current;
+      if (hasAttendanceForSchedule(currentDb.absensi, input.jadwalId)) {
         throw new Error('Absensi ganda: jadwal ini sudah memiliki catatan kehadiran.');
       }
-      const created = await insertAbsensi(mode, db, input);
+      const created = await insertAbsensi(modeRef.current, currentDb, input);
       persistLocal((prev) => ({ ...prev, absensi: [...prev.absensi, created] }));
       showToast('Catatan absensi berhasil disimpan.', 'success');
     },
-    [db, mode, persistLocal, showToast]
+    [persistLocal, showToast]
   );
 
   const addPenugasan = useCallback(
     async (input: Omit<Penugasan, 'id'>) => {
-      const created = await insertPenugasan(mode, db, input);
+      const created = await insertPenugasan(modeRef.current, dbRef.current, input);
       persistLocal((prev) => ({ ...prev, penugasan: [...prev.penugasan, created] }));
       showToast('Penugasan baru berhasil didelegasikan.', 'success');
     },
-    [db, mode, persistLocal, showToast]
+    [persistLocal, showToast]
   );
 
   const updatePenugasanStatus = useCallback(
     async (penugasanId: number, statusBaru: PenugasanStatus) => {
-      await updatePenugasanStatusInStore(mode, penugasanId, statusBaru);
+      await updatePenugasanStatusInStore(modeRef.current, penugasanId, statusBaru);
       persistLocal((prev) => ({
         ...prev,
         penugasan: prev.penugasan.map((p) =>
@@ -339,48 +391,36 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
       }));
       showToast(`Status penugasan diperbarui ke "${statusBaru}".`, 'success');
     },
-    [mode, persistLocal, showToast]
+    [persistLocal, showToast]
   );
 
   const exportCsv = useCallback(
     (type: 'petugas' | 'jadwal' | 'absensi') => {
-      const { content, fileName } = buildCsvContent(db, type);
-      const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      const { content, fileName } = buildCsvContent(dbRef.current, type);
+      triggerBrowserDownload(new Blob([content], { type: 'text/csv;charset=utf-8;' }), fileName);
       showToast(`File ${fileName} berhasil diunduh.`, 'success');
     },
-    [db, showToast]
+    [showToast]
   );
 
   const exportAccessSyncJson = useCallback(() => {
     const payload = {
       source: 'GENILANGIT_HRIS_WEB',
       exportedAt: new Date().toISOString(),
-      data: db,
+      data: dbRef.current,
     };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `genilangit_accdb_sync_${getRelativeDateStr(0)}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    const fileName = `genilangit_accdb_sync_${getRelativeDateStr(0)}.json`;
+    triggerBrowserDownload(
+      new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
+      fileName
+    );
     showToast('File JSON sinkronisasi Microsoft Access berhasil diunduh.', 'success');
-  }, [db, showToast]);
+  }, [showToast]);
 
   const importAccessJson = useCallback(
     async (rawJsonText: string) => {
       const parsedDb = parseImportedAccessJson(rawJsonText);
-      await replaceFullDatasetInStore(mode, parsedDb);
+      await replaceFullDatasetInStore(modeRef.current, parsedDb);
       setDb(parsedDb);
       setIsEmptyCloud(false);
       showToast(
@@ -388,35 +428,35 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
         'success'
       );
     },
-    [mode, showToast]
+    [showToast]
   );
 
   const seedCloudFromDefault = useCallback(async () => {
     const fresh = createDefaultDatabase();
-    await replaceFullDatasetInStore(mode, fresh);
+    await replaceFullDatasetInStore(modeRef.current, fresh);
     setDb(fresh);
     setIsEmptyCloud(false);
     showToast('Data simulasi awal berhasil dimuat ke basis data.', 'success');
-  }, [mode, showToast]);
+  }, [showToast]);
 
   const resetSimulationData = useCallback(() => {
     requestConfirm({
       title: 'Reset Data ke Kondisi Awal',
       message:
-        mode === 'supabase'
+        modeRef.current === 'supabase'
           ? 'Kembalikan seluruh isi tabel Supabase ke data awal dari GENILANGIT_HRIS.accdb?'
           : 'Kembalikan seluruh data lokal browser ke kondisi simulasi awal?',
       confirmLabel: 'Reset Data',
       destructive: true,
       onConfirm: async () => {
         const fresh = createDefaultDatabase();
-        await replaceFullDatasetInStore(mode, fresh);
+        await replaceFullDatasetInStore(modeRef.current, fresh);
         setDb(fresh);
         setIsEmptyCloud(false);
         showToast('Seluruh data berhasil dikembalikan ke kondisi simulasi awal.', 'info');
       },
     });
-  }, [mode, requestConfirm, showToast]);
+  }, [requestConfirm, showToast]);
 
   const value = useMemo<HrisContextValue>(
     () => ({
@@ -427,12 +467,7 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
       isLoading,
       error,
       isEmptyCloud,
-      toasts,
-      activeModal,
-      preselectedJadwalId,
-      confirmDialog,
       showToast,
-      dismissToast,
       openModal,
       closeModal,
       requestConfirm,
@@ -461,12 +496,7 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
       isLoading,
       error,
       isEmptyCloud,
-      toasts,
-      activeModal,
-      preselectedJadwalId,
-      confirmDialog,
       showToast,
-      dismissToast,
       openModal,
       closeModal,
       requestConfirm,
@@ -489,13 +519,45 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
     ]
   );
 
-  return <HrisContext.Provider value={value}>{children}</HrisContext.Provider>;
+  const toastValue = useMemo<ToastContextValue>(
+    () => ({ toasts, dismissToast }),
+    [toasts, dismissToast]
+  );
+
+  const overlayValue = useMemo<OverlayContextValue>(
+    () => ({ activeModal, preselectedJadwalId, confirmDialog }),
+    [activeModal, preselectedJadwalId, confirmDialog]
+  );
+
+  return (
+    <HrisContext.Provider value={value}>
+      <OverlayContext.Provider value={overlayValue}>
+        <ToastContext.Provider value={toastValue}>{children}</ToastContext.Provider>
+      </OverlayContext.Provider>
+    </HrisContext.Provider>
+  );
 }
 
 export function useHris(): HrisContextValue {
   const ctx = useContext(HrisContext);
   if (!ctx) {
     throw new Error('useHris must be used inside HrisProvider');
+  }
+  return ctx;
+}
+
+export function useToasts(): ToastContextValue {
+  const ctx = useContext(ToastContext);
+  if (!ctx) {
+    throw new Error('useToasts must be used inside HrisProvider');
+  }
+  return ctx;
+}
+
+export function useHrisOverlay(): OverlayContextValue {
+  const ctx = useContext(OverlayContext);
+  if (!ctx) {
+    throw new Error('useHrisOverlay must be used inside HrisProvider');
   }
   return ctx;
 }

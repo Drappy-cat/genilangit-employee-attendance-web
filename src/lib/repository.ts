@@ -22,29 +22,54 @@ export interface LoadResult {
   isEmptyCloud: boolean;
 }
 
+function getNextId(items: readonly { id: number }[]): number {
+  let max = 0;
+  for (const item of items) {
+    if (item.id > max) max = item.id;
+  }
+  return max + 1;
+}
+
+function requireSupabase() {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    throw new Error('Koneksi Supabase tidak tersedia.');
+  }
+  return supabase;
+}
+
+function assertNoError(error: { message: string } | null, context?: string): void {
+  if (error) {
+    throw new Error(context ? `${context}: ${error.message}` : error.message);
+  }
+}
+
 export function loadLocalDatabase(): HrisDatabase {
   if (typeof window === 'undefined') {
     return createDefaultDatabase();
   }
-  const saved = window.localStorage.getItem(LOCAL_STORAGE_KEY);
-  if (saved) {
-    try {
+  try {
+    const saved = window.localStorage.getItem(LOCAL_STORAGE_KEY);
+    if (saved) {
       const parsed = JSON.parse(saved) as HrisDatabase;
       if (Array.isArray(parsed.petugas) && Array.isArray(parsed.jabatan)) {
         return parsed;
       }
-    } catch {
-      // Corrupted local cache falls back cleanly to default seed
     }
+  } catch {
+    // Corrupted or restricted local cache falls back cleanly to default seed
   }
   const initial = createDefaultDatabase();
-  window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(initial));
+  saveLocalDatabase(initial);
   return initial;
 }
 
 export function saveLocalDatabase(db: HrisDatabase): void {
-  if (typeof window !== 'undefined') {
+  if (typeof window === 'undefined') return;
+  try {
     window.localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(db));
+  } catch {
+    // Ignore storage quota or private-mode errors to keep UI interactive
   }
 }
 
@@ -76,10 +101,7 @@ export async function loadDatabase(): Promise<LoadResult> {
     jadRes.error ||
     absRes.error ||
     penRes.error;
-
-  if (firstError) {
-    throw new Error(`Gagal memuat data dari Supabase: ${firstError.message}`);
-  }
+  assertNoError(firstError, 'Gagal memuat data dari Supabase');
 
   const jabatan: Jabatan[] = (jabRes.data ?? []).map((r) => ({
     id: r.id,
@@ -153,39 +175,34 @@ export async function insertPetugas(
   currentDb: HrisDatabase,
   input: Omit<Petugas, 'id'>
 ): Promise<Petugas> {
-  if (mode === 'supabase') {
-    const supabase = getSupabaseClient();
-    if (!supabase) throw new Error('Koneksi Supabase tidak tersedia.');
-    const { data, error } = await supabase
-      .from('petugas')
-      .insert({
-        nama: input.nama,
-        jenis_kelamin: input.jk,
-        jabatan_id: input.jabatanId,
-        no_hp: input.hp,
-        tanggal_bergabung: input.tgl,
-        alamat: input.alamat,
-        status: input.status,
-      })
-      .select()
-      .single();
-    if (error) throw new Error(error.message);
-    return {
-      id: data.id,
-      nama: data.nama,
-      jk: data.jenis_kelamin,
-      jabatanId: data.jabatan_id,
-      hp: data.no_hp ?? '-',
-      tgl: data.tanggal_bergabung,
-      alamat: data.alamat ?? '-',
-      status: data.status,
-    };
+  if (mode !== 'supabase') {
+    return { id: getNextId(currentDb.petugas), ...input };
   }
-
-  const nextId = currentDb.petugas.length
-    ? Math.max(...currentDb.petugas.map((p) => p.id)) + 1
-    : 1;
-  return { id: nextId, ...input };
+  const supabase = requireSupabase();
+  const { data, error } = await supabase
+    .from('petugas')
+    .insert({
+      nama: input.nama,
+      jenis_kelamin: input.jk,
+      jabatan_id: input.jabatanId,
+      no_hp: input.hp,
+      tanggal_bergabung: input.tgl,
+      alamat: input.alamat,
+      status: input.status,
+    })
+    .select()
+    .single();
+  assertNoError(error);
+  return {
+    id: data.id,
+    nama: data.nama,
+    jk: data.jenis_kelamin,
+    jabatanId: data.jabatan_id,
+    hp: data.no_hp ?? '-',
+    tgl: data.tanggal_bergabung,
+    alamat: data.alamat ?? '-',
+    status: data.status,
+  };
 }
 
 export async function updatePetugasStatusInStore(
@@ -193,15 +210,13 @@ export async function updatePetugasStatusInStore(
   petugasId: number,
   nextStatus: PetugasStatus
 ): Promise<void> {
-  if (mode === 'supabase') {
-    const supabase = getSupabaseClient();
-    if (!supabase) throw new Error('Koneksi Supabase tidak tersedia.');
-    const { error } = await supabase
-      .from('petugas')
-      .update({ status: nextStatus })
-      .eq('id', petugasId);
-    if (error) throw new Error(error.message);
-  }
+  if (mode !== 'supabase') return;
+  const supabase = requireSupabase();
+  const { error } = await supabase
+    .from('petugas')
+    .update({ status: nextStatus })
+    .eq('id', petugasId);
+  assertNoError(error);
 }
 
 export async function insertJabatan(
@@ -209,22 +224,17 @@ export async function insertJabatan(
   currentDb: HrisDatabase,
   input: Omit<Jabatan, 'id'>
 ): Promise<Jabatan> {
-  if (mode === 'supabase') {
-    const supabase = getSupabaseClient();
-    if (!supabase) throw new Error('Koneksi Supabase tidak tersedia.');
-    const { data, error } = await supabase
-      .from('jabatan')
-      .insert({ nama: input.nama, deskripsi: input.deskripsi })
-      .select()
-      .single();
-    if (error) throw new Error(error.message);
-    return { id: data.id, nama: data.nama, deskripsi: data.deskripsi ?? '' };
+  if (mode !== 'supabase') {
+    return { id: getNextId(currentDb.jabatan), ...input };
   }
-
-  const nextId = currentDb.jabatan.length
-    ? Math.max(...currentDb.jabatan.map((j) => j.id)) + 1
-    : 1;
-  return { id: nextId, ...input };
+  const supabase = requireSupabase();
+  const { data, error } = await supabase
+    .from('jabatan')
+    .insert({ nama: input.nama, deskripsi: input.deskripsi })
+    .select()
+    .single();
+  assertNoError(error);
+  return { id: data.id, nama: data.nama, deskripsi: data.deskripsi ?? '' };
 }
 
 export async function insertShift(
@@ -232,31 +242,26 @@ export async function insertShift(
   currentDb: HrisDatabase,
   input: Omit<Shift, 'id'>
 ): Promise<Shift> {
-  if (mode === 'supabase') {
-    const supabase = getSupabaseClient();
-    if (!supabase) throw new Error('Koneksi Supabase tidak tersedia.');
-    const { data, error } = await supabase
-      .from('shift')
-      .insert({
-        nama: input.nama,
-        jam_mulai: input.mulai,
-        jam_selesai: input.selesai,
-      })
-      .select()
-      .single();
-    if (error) throw new Error(error.message);
-    return {
-      id: data.id,
-      nama: data.nama,
-      mulai: formatTimeShort(data.jam_mulai),
-      selesai: formatTimeShort(data.jam_selesai),
-    };
+  if (mode !== 'supabase') {
+    return { id: getNextId(currentDb.shift), ...input };
   }
-
-  const nextId = currentDb.shift.length
-    ? Math.max(...currentDb.shift.map((s) => s.id)) + 1
-    : 1;
-  return { id: nextId, ...input };
+  const supabase = requireSupabase();
+  const { data, error } = await supabase
+    .from('shift')
+    .insert({
+      nama: input.nama,
+      jam_mulai: input.mulai,
+      jam_selesai: input.selesai,
+    })
+    .select()
+    .single();
+  assertNoError(error);
+  return {
+    id: data.id,
+    nama: data.nama,
+    mulai: formatTimeShort(data.jam_mulai),
+    selesai: formatTimeShort(data.jam_selesai),
+  };
 }
 
 export async function insertJadwal(
@@ -264,42 +269,35 @@ export async function insertJadwal(
   currentDb: HrisDatabase,
   input: Omit<Jadwal, 'id'>
 ): Promise<Jadwal> {
-  if (mode === 'supabase') {
-    const supabase = getSupabaseClient();
-    if (!supabase) throw new Error('Koneksi Supabase tidak tersedia.');
-    const { data, error } = await supabase
-      .from('jadwal')
-      .insert({
-        petugas_id: input.petugasId,
-        shift_id: input.shiftId,
-        tanggal_kerja: input.tanggal,
-        keterangan: input.ket,
-      })
-      .select()
-      .single();
-    if (error) throw new Error(error.message);
-    return {
-      id: data.id,
-      petugasId: data.petugas_id,
-      shiftId: data.shift_id,
-      tanggal: data.tanggal_kerja,
-      ket: data.keterangan ?? '',
-    };
+  if (mode !== 'supabase') {
+    return { id: getNextId(currentDb.jadwal), ...input };
   }
-
-  const nextId = currentDb.jadwal.length
-    ? Math.max(...currentDb.jadwal.map((j) => j.id)) + 1
-    : 1;
-  return { id: nextId, ...input };
+  const supabase = requireSupabase();
+  const { data, error } = await supabase
+    .from('jadwal')
+    .insert({
+      petugas_id: input.petugasId,
+      shift_id: input.shiftId,
+      tanggal_kerja: input.tanggal,
+      keterangan: input.ket,
+    })
+    .select()
+    .single();
+  assertNoError(error);
+  return {
+    id: data.id,
+    petugasId: data.petugas_id,
+    shiftId: data.shift_id,
+    tanggal: data.tanggal_kerja,
+    ket: data.keterangan ?? '',
+  };
 }
 
 export async function removeJadwalInStore(mode: StorageMode, jadwalId: number): Promise<void> {
-  if (mode === 'supabase') {
-    const supabase = getSupabaseClient();
-    if (!supabase) throw new Error('Koneksi Supabase tidak tersedia.');
-    const { error } = await supabase.from('jadwal').delete().eq('id', jadwalId);
-    if (error) throw new Error(error.message);
-  }
+  if (mode !== 'supabase') return;
+  const supabase = requireSupabase();
+  const { error } = await supabase.from('jadwal').delete().eq('id', jadwalId);
+  assertNoError(error);
 }
 
 export async function insertAbsensi(
@@ -307,35 +305,30 @@ export async function insertAbsensi(
   currentDb: HrisDatabase,
   input: Omit<Absensi, 'id'>
 ): Promise<Absensi> {
-  if (mode === 'supabase') {
-    const supabase = getSupabaseClient();
-    if (!supabase) throw new Error('Koneksi Supabase tidak tersedia.');
-    const { data, error } = await supabase
-      .from('absensi')
-      .insert({
-        jadwal_id: input.jadwalId,
-        jam_masuk: input.status === 'Hadir' && input.masuk ? input.masuk : null,
-        jam_keluar: input.status === 'Hadir' && input.keluar ? input.keluar : null,
-        status: input.status,
-        keterangan: input.ket,
-      })
-      .select()
-      .single();
-    if (error) throw new Error(error.message);
-    return {
-      id: data.id,
-      jadwalId: data.jadwal_id,
-      masuk: formatTimeShort(data.jam_masuk),
-      keluar: formatTimeShort(data.jam_keluar),
-      status: data.status,
-      ket: data.keterangan ?? '',
-    };
+  if (mode !== 'supabase') {
+    return { id: getNextId(currentDb.absensi), ...input };
   }
-
-  const nextId = currentDb.absensi.length
-    ? Math.max(...currentDb.absensi.map((a) => a.id)) + 1
-    : 1;
-  return { id: nextId, ...input };
+  const supabase = requireSupabase();
+  const { data, error } = await supabase
+    .from('absensi')
+    .insert({
+      jadwal_id: input.jadwalId,
+      jam_masuk: input.status === 'Hadir' && input.masuk ? input.masuk : null,
+      jam_keluar: input.status === 'Hadir' && input.keluar ? input.keluar : null,
+      status: input.status,
+      keterangan: input.ket,
+    })
+    .select()
+    .single();
+  assertNoError(error);
+  return {
+    id: data.id,
+    jadwalId: data.jadwal_id,
+    masuk: formatTimeShort(data.jam_masuk),
+    keluar: formatTimeShort(data.jam_keluar),
+    status: data.status,
+    ket: data.keterangan ?? '',
+  };
 }
 
 export async function insertPenugasan(
@@ -343,35 +336,30 @@ export async function insertPenugasan(
   currentDb: HrisDatabase,
   input: Omit<Penugasan, 'id'>
 ): Promise<Penugasan> {
-  if (mode === 'supabase') {
-    const supabase = getSupabaseClient();
-    if (!supabase) throw new Error('Koneksi Supabase tidak tersedia.');
-    const { data, error } = await supabase
-      .from('penugasan')
-      .insert({
-        petugas_id: input.petugasId,
-        tugas_id: input.tugasId,
-        tanggal: input.tanggal,
-        status: input.status,
-        catatan: input.ket,
-      })
-      .select()
-      .single();
-    if (error) throw new Error(error.message);
-    return {
-      id: data.id,
-      petugasId: data.petugas_id,
-      tugasId: data.tugas_id,
-      tanggal: data.tanggal,
-      status: data.status,
-      ket: data.catatan ?? '',
-    };
+  if (mode !== 'supabase') {
+    return { id: getNextId(currentDb.penugasan), ...input };
   }
-
-  const nextId = currentDb.penugasan.length
-    ? Math.max(...currentDb.penugasan.map((p) => p.id)) + 1
-    : 1;
-  return { id: nextId, ...input };
+  const supabase = requireSupabase();
+  const { data, error } = await supabase
+    .from('penugasan')
+    .insert({
+      petugas_id: input.petugasId,
+      tugas_id: input.tugasId,
+      tanggal: input.tanggal,
+      status: input.status,
+      catatan: input.ket,
+    })
+    .select()
+    .single();
+  assertNoError(error);
+  return {
+    id: data.id,
+    petugasId: data.petugas_id,
+    tugasId: data.tugas_id,
+    tanggal: data.tanggal,
+    status: data.status,
+    ket: data.catatan ?? '',
+  };
 }
 
 export async function updatePenugasanStatusInStore(
@@ -379,15 +367,13 @@ export async function updatePenugasanStatusInStore(
   penugasanId: number,
   nextStatus: PenugasanStatus
 ): Promise<void> {
-  if (mode === 'supabase') {
-    const supabase = getSupabaseClient();
-    if (!supabase) throw new Error('Koneksi Supabase tidak tersedia.');
-    const { error } = await supabase
-      .from('penugasan')
-      .update({ status: nextStatus })
-      .eq('id', penugasanId);
-    if (error) throw new Error(error.message);
-  }
+  if (mode !== 'supabase') return;
+  const supabase = requireSupabase();
+  const { error } = await supabase
+    .from('penugasan')
+    .update({ status: nextStatus })
+    .eq('id', penugasanId);
+  assertNoError(error);
 }
 
 export async function replaceFullDatasetInStore(
@@ -399,36 +385,28 @@ export async function replaceFullDatasetInStore(
     return;
   }
 
-  const supabase = getSupabaseClient();
-  if (!supabase) throw new Error('Koneksi Supabase tidak tersedia.');
+  const supabase = requireSupabase();
 
   // Clear child tables before parent tables to satisfy foreign key constraints
   for (const tbl of ['absensi', 'penugasan', 'jadwal', 'petugas', 'tugas', 'shift', 'jabatan']) {
     const { error } = await supabase.from(tbl).delete().neq('id', -1);
-    if (error) throw new Error(`Gagal membersihkan tabel ${tbl}: ${error.message}`);
+    assertNoError(error, `Gagal membersihkan tabel ${tbl}`);
   }
 
-  if (dataset.jabatan.length > 0) {
-    const { error } = await supabase.from('jabatan').upsert(dataset.jabatan);
-    if (error) throw new Error(error.message);
-  }
-  if (dataset.shift.length > 0) {
-    const { error } = await supabase.from('shift').upsert(
+  const tablePayloads: [string, Record<string, unknown>[]][] = [
+    ['jabatan', dataset.jabatan as unknown as Record<string, unknown>[]],
+    [
+      'shift',
       dataset.shift.map((s) => ({
         id: s.id,
         nama: s.nama,
         jam_mulai: s.mulai,
         jam_selesai: s.selesai,
-      }))
-    );
-    if (error) throw new Error(error.message);
-  }
-  if (dataset.tugas.length > 0) {
-    const { error } = await supabase.from('tugas').upsert(dataset.tugas);
-    if (error) throw new Error(error.message);
-  }
-  if (dataset.petugas.length > 0) {
-    const { error } = await supabase.from('petugas').upsert(
+      })),
+    ],
+    ['tugas', dataset.tugas as unknown as Record<string, unknown>[]],
+    [
+      'petugas',
       dataset.petugas.map((p) => ({
         id: p.id,
         nama: p.nama,
@@ -438,24 +416,20 @@ export async function replaceFullDatasetInStore(
         tanggal_bergabung: p.tgl,
         alamat: p.alamat,
         status: p.status,
-      }))
-    );
-    if (error) throw new Error(error.message);
-  }
-  if (dataset.jadwal.length > 0) {
-    const { error } = await supabase.from('jadwal').upsert(
+      })),
+    ],
+    [
+      'jadwal',
       dataset.jadwal.map((j) => ({
         id: j.id,
         petugas_id: j.petugasId,
         shift_id: j.shiftId,
         tanggal_kerja: j.tanggal,
         keterangan: j.ket,
-      }))
-    );
-    if (error) throw new Error(error.message);
-  }
-  if (dataset.absensi.length > 0) {
-    const { error } = await supabase.from('absensi').upsert(
+      })),
+    ],
+    [
+      'absensi',
       dataset.absensi.map((a) => ({
         id: a.id,
         jadwal_id: a.jadwalId,
@@ -463,12 +437,10 @@ export async function replaceFullDatasetInStore(
         jam_keluar: a.status === 'Hadir' && a.keluar ? a.keluar : null,
         status: a.status,
         keterangan: a.ket,
-      }))
-    );
-    if (error) throw new Error(error.message);
-  }
-  if (dataset.penugasan.length > 0) {
-    const { error } = await supabase.from('penugasan').upsert(
+      })),
+    ],
+    [
+      'penugasan',
       dataset.penugasan.map((p) => ({
         id: p.id,
         petugas_id: p.petugasId,
@@ -476,9 +448,15 @@ export async function replaceFullDatasetInStore(
         tanggal: p.tanggal,
         status: p.status,
         catatan: p.ket,
-      }))
-    );
-    if (error) throw new Error(error.message);
+      })),
+    ],
+  ];
+
+  for (const [tableName, rows] of tablePayloads) {
+    if (rows.length > 0) {
+      const { error } = await supabase.from(tableName).upsert(rows);
+      assertNoError(error);
+    }
   }
 
   // Advance identity sequences so subsequent inserts do not collide with imported IDs

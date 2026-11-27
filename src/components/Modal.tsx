@@ -78,7 +78,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4 overflow-y-auto no-print"
+      className="fixed inset-0 z-50 bg-slate-950/65 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto no-print"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -88,22 +88,27 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`bg-white dark:bg-[#102017] rounded-xl border border-slate-200 dark:border-[#528066] shadow-xl w-full ${maxWidthClass} max-h-[90vh] flex flex-col`}
+        className={`bg-white dark:bg-[#102017] rounded-t-2xl sm:rounded-xl border border-slate-200 dark:border-[#528066] shadow-xl w-full ${maxWidthClass} max-h-[92dvh] sm:max-h-[90dvh] flex flex-col`}
       >
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-[#234230]">
-          <h2 id={titleId} className="font-bold text-slate-900 dark:text-[#F1F5F3] text-base">
+        <div className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-6 sm:py-4 border-b border-slate-200 dark:border-[#234230]">
+          <h2
+            id={titleId}
+            className="font-bold text-slate-900 dark:text-[#F1F5F3] text-sm sm:text-base truncate"
+          >
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={`Tutup dialog ${title}`}
-            className="text-slate-600 dark:text-[#B7C9BE] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#162B1F] rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
+            className="text-slate-600 dark:text-[#B7C9BE] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-[#162B1F] rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center shrink-0 transition-colors"
           >
             <CloseIcon className="w-5 h-5" />
           </button>
         </div>
-        <div className="p-6 overflow-y-auto">{children}</div>
+        <div className="p-4 sm:p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:pb-6 overflow-y-auto">
+          {children}
+        </div>
       </div>
     </div>
   );
