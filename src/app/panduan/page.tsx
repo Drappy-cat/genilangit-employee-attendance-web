@@ -9,7 +9,7 @@ export default function PanduanPage() {
 
   return (
     <div className="space-y-6">
-      <div className="pb-4 border-b border-slate-200 no-print">
+      <div className="pb-4 border-b border-[#e2e7e2] no-print">
         <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
           Buku Panduan & Sinkronisasi Microsoft Access
         </h1>
@@ -20,7 +20,7 @@ export default function PanduanPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-5">
-          <section className="bg-white p-6 rounded-xl border border-slate-200 space-y-3">
+          <section className="bg-white p-6 rounded-xl border border-[#e2e7e2] space-y-3">
             <h2 className="text-base font-bold text-forest-950">
               Tentang Proyek GENILANGIT HRIS
             </h2>
@@ -29,7 +29,7 @@ export default function PanduanPage() {
             </p>
           </section>
 
-          <section className="bg-white p-6 rounded-xl border border-slate-200 space-y-3">
+          <section className="bg-white p-6 rounded-xl border border-[#e2e7e2] space-y-3">
             <h2 className="text-base font-bold text-forest-950">
               Arsitektur Database 7 Tabel (Microsoft Access & PostgreSQL)
             </h2>
@@ -58,18 +58,18 @@ export default function PanduanPage() {
             </ul>
           </section>
 
-          <section className="bg-white p-6 rounded-xl border border-slate-200 space-y-3">
+          <section className="bg-white p-6 rounded-xl border border-[#e2e7e2] space-y-3">
             <h2 className="text-base font-bold text-forest-950">
               Aturan Bisnis & Validasi Integritas Sistem
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200">
+              <div className="p-3.5 bg-[#fafbfa] rounded-lg border border-slate-200">
                 <h3 className="font-bold text-slate-900 mb-1">Anti-Jadwal Bentrok</h3>
                 <p className="text-slate-700 leading-relaxed">
                   Sistem menolak penjadwalan baru apabila petugas sudah terdaftar pada tanggal dan shift yang sama.
                 </p>
               </div>
-              <div className="p-3.5 bg-slate-50 rounded-lg border border-slate-200">
+              <div className="p-3.5 bg-[#fafbfa] rounded-lg border border-slate-200">
                 <h3 className="font-bold text-slate-900 mb-1">Status Verifikasi Absensi</h3>
                 <p className="text-slate-700 leading-relaxed">
                   Jadwal lampau tanpa catatan absensi ditandai sebagai Perlu Verifikasi agar dicek terlebih dahulu sebelum ditetapkan statusnya.
@@ -78,7 +78,7 @@ export default function PanduanPage() {
             </div>
           </section>
 
-          <section className="bg-white p-6 rounded-xl border border-slate-200 space-y-3">
+          <section className="bg-white p-6 rounded-xl border border-[#e2e7e2] space-y-3">
             <h2 className="text-base font-bold text-forest-950">
               Cara Sinkronisasi dengan Microsoft Access (.accdb)
             </h2>

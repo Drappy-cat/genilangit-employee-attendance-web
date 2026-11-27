@@ -2,6 +2,9 @@
 
 @theme inline {
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: #f4f6f4;
+  --color-surface: #ffffff;
+  --color-surface-border: #e2e7e2;
   --color-forest-50: #f0fdf4;
   --color-forest-100: #dcfce7;
   --color-forest-200: #bbf7d0;
@@ -18,7 +21,7 @@
 @layer base {
   html,
   body {
-    background-color: #f8fafc;
+    background-color: var(--color-canvas);
     color: #0f172a;
   }
 
@@ -54,6 +57,10 @@
     outline: 2px solid #15803d;
     outline-offset: 2px;
   }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .skip-link {

@@ -1,16 +1,15 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useHris } from '@/context/HrisContext';
-import { getUnverifiedSchedules } from '@/lib/hris-logic';
+import { getInitials, getUnverifiedSchedules } from '@/lib/hris-logic';
 import { DataViewState, EmptyState } from '@/components/DataViewState';
-import { AttendanceChart, DivisionChart } from '@/components/DashboardCharts';
 import {
   CalendarIcon,
   ChartBarIcon,
   ChartPieIcon,
-  ClockIcon,
   ListCheckIcon,
   MountainIcon,
   PlusIcon,
@@ -18,42 +17,77 @@ import {
   WarningIcon,
 } from '@/components/Icons';
 
+const AttendanceChart = dynamic(
+  () => import('@/components/DashboardCharts').then((m) => m.AttendanceChart),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-64 w-full rounded-lg bg-slate-100 flex items-center justify-center text-xs font-medium text-slate-600">
+        Memuat grafik kehadiran...
+      </div>
+    ),
+  }
+);
+
+const DivisionChart = dynamic(
+  () => import('@/components/DashboardCharts').then((m) => m.DivisionChart),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-64 w-full rounded-lg bg-slate-100 flex items-center justify-center text-xs font-medium text-slate-600">
+        Memuat grafik divisi...
+      </div>
+    ),
+  }
+);
+
 export default function DashboardPage() {
-  const { db, todayIso, openModal } = useHris();
+  const { db, lookups, todayIso, openModal } = useHris();
 
-  const activePetugas = db.petugas.filter((p) => p.status === 'Aktif');
-  const totalPetugasAktif = activePetugas.length;
+  const metrics = useMemo(() => {
+    const activePetugas = db.petugas.filter((p) => p.status === 'Aktif');
+    const jadwalHariIni = db.jadwal.filter((j) => j.tanggal === todayIso);
+    const absensiHariIni = jadwalHariIni
+      .map((j) => lookups.absensiByJadwalId.get(j.id))
+      .filter((a) => Boolean(a));
 
-  const jadwalHariIni = db.jadwal.filter((j) => j.tanggal === todayIso);
-  const jadwalHariIniIds = new Set(jadwalHariIni.map((j) => j.id));
-  const absensiHariIni = db.absensi.filter((a) => jadwalHariIniIds.has(a.jadwalId));
-  const attendanceRate = jadwalHariIni.length
-    ? Math.round((absensiHariIni.length / jadwalHariIni.length) * 100)
-    : 0;
+    const attendanceRate = jadwalHariIni.length
+      ? Math.round((absensiHariIni.length / jadwalHariIni.length) * 100)
+      : 0;
+    const belumAbsenHariIni = jadwalHariIni.length - absensiHariIni.length;
+    const perluVerifikasi = getUnverifiedSchedules(db.jadwal, db.absensi, todayIso);
+    const tugasAktif = db.penugasan.filter((p) => p.status !== 'Selesai');
 
-  const perluVerifikasi = getUnverifiedSchedules(db.jadwal, db.absensi, todayIso);
-  const tugasAktif = db.penugasan.filter((p) => p.status !== 'Selesai');
+    const tugasPrioritas = tugasAktif
+      .map((p) => ({
+        ...p,
+        masterTugas: lookups.tugasById.get(p.tugasId),
+        namaPetugas: lookups.petugasById.get(p.petugasId)?.nama ?? '-',
+      }))
+      .filter((p) => p.masterTugas?.prioritas === 'Tinggi' || p.status === 'Sedang Dikerjakan')
+      .slice(0, 4);
 
-  const tugasPrioritas = tugasAktif
-    .map((p) => {
-      const masterTugas = db.tugas.find((t) => t.id === p.tugasId);
-      const namaPetugas = db.petugas.find((pt) => pt.id === p.petugasId)?.nama ?? '-';
-      return { ...p, masterTugas, namaPetugas };
-    })
-    .filter(
-      (p) => p.masterTugas?.prioritas === 'Tinggi' || p.status === 'Sedang Dikerjakan'
-    )
-    .slice(0, 4);
+    return {
+      activePetugas,
+      jadwalHariIni,
+      absensiHariIniCount: absensiHariIni.length,
+      attendanceRate,
+      belumAbsenHariIni,
+      perluVerifikasiCount: perluVerifikasi.length,
+      tugasAktifCount: tugasAktif.length,
+      tugasPrioritas,
+    };
+  }, [db.absensi, db.jadwal, db.penugasan, db.petugas, lookups, todayIso]);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#e2e7e2]">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
             Ringkasan Eksekutif SDM
           </h1>
           <p className="text-sm text-slate-600 mt-0.5">
-            Pemantauan absensi, jadwal operasional, dan penugasan petugas Wisata Alam Genilangit.
+            Kesiapan shift harian, kedisiplinan presensi, dan progres tugas lapangan petugas wisata.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -78,135 +112,156 @@ export default function DashboardPage() {
 
       <DataViewState>
         <div className="space-y-6">
-          <section aria-label="Ringkasan metrik operasional hari ini">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-              <div className="bg-white p-5 rounded-xl border border-slate-200">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-slate-600 uppercase tracking-wide">
-                    Petugas Aktif
-                  </span>
-                  <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center">
-                    <UsersIcon className="w-4 h-4" />
+          <section aria-label="Kesiapan operasional hari ini">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              <div className="lg:col-span-5 bg-forest-950 text-white rounded-xl p-5 flex flex-col justify-between gap-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-emerald-200">
+                      Kesiapan Shift Hari Ini
+                    </p>
+                    <p className="text-3xl font-extrabold mt-1 tabular-nums">
+                      {metrics.absensiHariIniCount} / {metrics.jadwalHariIni.length} Staf
+                    </p>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-md bg-forest-800 text-emerald-100 text-xs font-bold tabular-nums">
+                    {metrics.attendanceRate}% Hadir
                   </span>
                 </div>
-                <div className="mt-3">
-                  <div className="text-3xl font-extrabold text-slate-900">
-                    {totalPetugasAktif}
+
+                <div className="space-y-2">
+                  <div className="w-full h-2.5 rounded-full bg-forest-900 overflow-hidden">
+                    <div
+                      className="h-full bg-emerald-400 rounded-full transition-all duration-300"
+                      style={{ width: `${metrics.attendanceRate}%` }}
+                    />
                   </div>
-                  <p className="text-xs text-emerald-800 mt-1 font-semibold">
-                    Dari {db.petugas.length} staf terdaftar
+                  <p className="text-xs text-emerald-100">
+                    {metrics.jadwalHariIni.length === 0
+                      ? 'Belum ada jadwal operasional yang ditetapkan hari ini.'
+                      : metrics.belumAbsenHariIni > 0
+                        ? `${metrics.belumAbsenHariIni} petugas terjadwal hari ini belum mencatat kehadiran.`
+                        : 'Seluruh petugas terjadwal hari ini sudah mencatat kehadiran.'}
                   </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => openModal('absensi')}
+                    className="px-3.5 min-h-[40px] rounded-lg bg-white text-forest-950 hover:bg-emerald-50 text-xs font-bold transition-colors"
+                  >
+                    Catat Presensi
+                  </button>
+                  <Link
+                    href="/jadwal"
+                    className="px-3.5 min-h-[40px] rounded-lg bg-forest-900 hover:bg-forest-800 border border-forest-700 text-white text-xs font-semibold inline-flex items-center transition-colors"
+                  >
+                    Lihat Jadwal
+                  </Link>
                 </div>
               </div>
 
-              <div className="bg-white p-5 rounded-xl border border-slate-200">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-slate-600 uppercase tracking-wide">
-                    Jadwal Hari Ini
-                  </span>
-                  <span className="w-8 h-8 rounded-lg bg-sky-50 text-sky-800 flex items-center justify-center">
-                    <CalendarIcon className="w-4 h-4" />
-                  </span>
-                </div>
-                <div className="mt-3">
-                  <div className="text-3xl font-extrabold text-slate-900">
-                    {jadwalHariIni.length}
+              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <Link
+                  href="/petugas"
+                  className="bg-white p-5 rounded-xl border border-[#e2e7e2] hover:border-forest-700 transition-colors flex flex-col justify-between gap-3"
+                >
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs font-bold text-slate-600 uppercase tracking-wide">
+                      Petugas Aktif
+                    </span>
+                    <span className="w-8 h-8 rounded-lg bg-emerald-50 text-forest-800 flex items-center justify-center">
+                      <UsersIcon className="w-4 h-4" />
+                    </span>
                   </div>
-                  <p className="text-xs text-slate-600 mt-1 font-medium">
-                    Tersebar di {db.shift.length} shift operasional
-                  </p>
-                </div>
-              </div>
+                  <div>
+                    <div className="text-3xl font-extrabold text-slate-900 tabular-nums">
+                      {metrics.activePetugas.length}
+                    </div>
+                    <p className="text-xs text-slate-600 mt-1">
+                      Dari {db.petugas.length} personel terdaftar
+                    </p>
+                  </div>
+                </Link>
 
-              <div className="bg-white p-5 rounded-xl border border-slate-200">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-slate-600 uppercase tracking-wide">
-                    Absensi Tercatat
-                  </span>
-                  <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center">
-                    <ClockIcon className="w-4 h-4" />
-                  </span>
-                </div>
-                <div className="mt-3">
-                  <div className="text-3xl font-extrabold text-slate-900">
-                    {absensiHariIni.length}
+                <Link
+                  href="/absensi"
+                  className={`p-5 rounded-xl border transition-colors flex flex-col justify-between gap-3 ${
+                    metrics.perluVerifikasiCount > 0
+                      ? 'bg-amber-50 border-amber-300 hover:border-amber-500'
+                      : 'bg-white border-[#e2e7e2] hover:border-forest-700'
+                  }`}
+                >
+                  <div className="flex justify-between items-center">
+                    <span
+                      className={`text-xs font-bold uppercase tracking-wide ${
+                        metrics.perluVerifikasiCount > 0 ? 'text-amber-900' : 'text-slate-600'
+                      }`}
+                    >
+                      Perlu Verifikasi
+                    </span>
+                    <span
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                        metrics.perluVerifikasiCount > 0
+                          ? 'bg-amber-200 text-amber-900'
+                          : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      <WarningIcon className="w-4 h-4" />
+                    </span>
                   </div>
-                  <p className="text-xs text-emerald-800 mt-1 font-semibold">
-                    {attendanceRate}% jadwal hari ini terisi
-                  </p>
-                </div>
-              </div>
+                  <div>
+                    <div
+                      className={`text-3xl font-extrabold tabular-nums ${
+                        metrics.perluVerifikasiCount > 0 ? 'text-amber-900' : 'text-slate-900'
+                      }`}
+                    >
+                      {metrics.perluVerifikasiCount}
+                    </div>
+                    <p
+                      className={`text-xs mt-1 font-medium ${
+                        metrics.perluVerifikasiCount > 0 ? 'text-amber-900' : 'text-slate-600'
+                      }`}
+                    >
+                      {metrics.perluVerifikasiCount > 0
+                        ? 'Jadwal lampau perlu dicek'
+                        : 'Tidak ada tunggakan absen'}
+                    </p>
+                  </div>
+                </Link>
 
-              <div
-                className={`p-5 rounded-xl border ${
-                  perluVerifikasi.length > 0
-                    ? 'bg-amber-50 border-amber-300'
-                    : 'bg-white border-slate-200'
-                }`}
-              >
-                <div className="flex justify-between items-center">
-                  <span
-                    className={`text-xs font-bold uppercase tracking-wide ${
-                      perluVerifikasi.length > 0 ? 'text-amber-900' : 'text-slate-600'
-                    }`}
-                  >
-                    Perlu Verifikasi
-                  </span>
-                  <span
-                    className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                      perluVerifikasi.length > 0
-                        ? 'bg-amber-200 text-amber-900'
-                        : 'bg-slate-100 text-slate-700'
-                    }`}
-                  >
-                    <WarningIcon className="w-4 h-4" />
-                  </span>
-                </div>
-                <div className="mt-3">
-                  <div
-                    className={`text-3xl font-extrabold ${
-                      perluVerifikasi.length > 0 ? 'text-amber-900' : 'text-slate-900'
-                    }`}
-                  >
-                    {perluVerifikasi.length}
+                <Link
+                  href="/penugasan"
+                  className="bg-white p-5 rounded-xl border border-[#e2e7e2] hover:border-forest-700 transition-colors flex flex-col justify-between gap-3"
+                >
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs font-bold text-slate-600 uppercase tracking-wide">
+                      Tugas Aktif
+                    </span>
+                    <span className="w-8 h-8 rounded-lg bg-rose-50 text-rose-800 flex items-center justify-center">
+                      <ListCheckIcon className="w-4 h-4" />
+                    </span>
                   </div>
-                  <p
-                    className={`text-xs mt-1 font-medium ${
-                      perluVerifikasi.length > 0 ? 'text-amber-900' : 'text-slate-600'
-                    }`}
-                  >
-                    Jadwal lampau tanpa absen
-                  </p>
-                </div>
-              </div>
-
-              <div className="bg-white p-5 rounded-xl border border-slate-200">
-                <div className="flex justify-between items-center">
-                  <span className="text-xs font-bold text-slate-600 uppercase tracking-wide">
-                    Tugas Aktif
-                  </span>
-                  <span className="w-8 h-8 rounded-lg bg-rose-50 text-rose-800 flex items-center justify-center">
-                    <ListCheckIcon className="w-4 h-4" />
-                  </span>
-                </div>
-                <div className="mt-3">
-                  <div className="text-3xl font-extrabold text-slate-900">
-                    {tugasAktif.length}
+                  <div>
+                    <div className="text-3xl font-extrabold text-slate-900 tabular-nums">
+                      {metrics.tugasAktifCount}
+                    </div>
+                    <p className="text-xs text-rose-800 mt-1 font-semibold">
+                      Belum atau sedang berjalan
+                    </p>
                   </div>
-                  <p className="text-xs text-rose-800 mt-1 font-semibold">
-                    Belum atau sedang dikerjakan
-                  </p>
-                </div>
+                </Link>
               </div>
             </div>
           </section>
 
           <section aria-label="Analisis kehadiran dan distribusi divisi">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="bg-white p-5 rounded-xl border border-slate-200">
+              <div className="bg-white p-5 rounded-xl border border-[#e2e7e2]">
                 <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
                   <div className="flex items-center gap-2.5">
-                    <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center">
+                    <span className="w-8 h-8 rounded-lg bg-emerald-50 text-forest-800 flex items-center justify-center">
                       <ChartBarIcon className="w-4 h-4" />
                     </span>
                     <div>
@@ -214,18 +269,18 @@ export default function DashboardPage() {
                         Status Kehadiran di Seluruh Jadwal
                       </h2>
                       <p className="text-xs text-slate-600">
-                        Perbandingan jadwal dengan status Hadir, Izin, Sakit, dan Belum Absen
+                        Perbandingan jadwal Hadir, Izin, Sakit, dan Belum Absen
                       </p>
                     </div>
                   </div>
-                  <span className="text-xs font-bold bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-md">
+                  <span className="text-xs font-bold bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-md tabular-nums">
                     {db.jadwal.length} Jadwal
                   </span>
                 </div>
                 <AttendanceChart absensi={db.absensi} jadwal={db.jadwal} />
               </div>
 
-              <div className="bg-white p-5 rounded-xl border border-slate-200">
+              <div className="bg-white p-5 rounded-xl border border-[#e2e7e2]">
                 <div className="flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
                   <div className="flex items-center gap-2.5">
                     <span className="w-8 h-8 rounded-lg bg-forest-50 text-forest-800 flex items-center justify-center">
@@ -236,11 +291,11 @@ export default function DashboardPage() {
                         Proporsi Petugas Aktif per Divisi
                       </h2>
                       <p className="text-xs text-slate-600">
-                        Sebaran personel aktif di {db.jabatan.length} unit operasional wisata
+                        Sebaran personel di {db.jabatan.length} unit operasional wisata
                       </p>
                     </div>
                   </div>
-                  <span className="text-xs font-bold bg-forest-100 text-forest-900 px-2.5 py-1 rounded-md">
+                  <span className="text-xs font-bold bg-forest-100 text-forest-900 px-2.5 py-1 rounded-md tabular-nums">
                     {db.jabatan.length} Divisi
                   </span>
                 </div>
@@ -252,9 +307,9 @@ export default function DashboardPage() {
           <section aria-label="Operasional harian dan distribusi jabatan">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 space-y-6">
-                <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                  <div className="p-4 sm:px-6 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
-                    <h2 className="font-bold text-slate-900 text-sm">
+                <div className="bg-white rounded-xl border border-[#e2e7e2] overflow-hidden">
+                  <div className="p-4 sm:px-6 border-b border-[#e2e7e2] flex flex-wrap items-center justify-between gap-2 bg-[#fafbfa]">
+                    <h2 className="font-bold text-slate-900 text-sm tabular-nums">
                       Jadwal Tugas Hari Ini ({todayIso})
                     </h2>
                     <Link
@@ -265,7 +320,7 @@ export default function DashboardPage() {
                     </Link>
                   </div>
 
-                  {jadwalHariIni.length === 0 ? (
+                  {metrics.jadwalHariIni.length === 0 ? (
                     <EmptyState
                       title="Belum Ada Jadwal Hari Ini"
                       description="Belum ada petugas yang dijadwalkan bertugas pada tanggal hari ini."
@@ -277,7 +332,7 @@ export default function DashboardPage() {
                       <table className="w-full text-left text-xs">
                         <thead className="bg-slate-50 text-slate-700 font-bold uppercase tracking-wider border-b border-slate-200">
                           <tr>
-                            <th className="py-3 px-4">Nama Petugas</th>
+                            <th className="py-3 px-4">Petugas</th>
                             <th className="py-3 px-4">Jabatan</th>
                             <th className="py-3 px-4">Shift & Jam</th>
                             <th className="py-3 px-4">Status Absensi</th>
@@ -285,24 +340,32 @@ export default function DashboardPage() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                          {jadwalHariIni.map((j) => {
-                            const pet = db.petugas.find((p) => p.id === j.petugasId);
-                            const jab =
-                              db.jabatan.find((jb) => jb.id === pet?.jabatanId)?.nama ?? '-';
-                            const shf = db.shift.find((s) => s.id === j.shiftId);
-                            const abs = db.absensi.find((a) => a.jadwalId === j.id);
+                          {metrics.jadwalHariIni.map((j) => {
+                            const pet = lookups.petugasById.get(j.petugasId);
+                            const jab = pet
+                              ? lookups.jabatanById.get(pet.jabatanId)?.nama ?? '-'
+                              : '-';
+                            const shf = lookups.shiftById.get(j.shiftId);
+                            const abs = lookups.absensiByJadwalId.get(j.id);
 
                             return (
                               <tr key={j.id} className="hover:bg-slate-50 transition-colors">
-                                <td className="py-3 px-4 font-bold text-slate-900">
-                                  {pet?.nama ?? '-'}
+                                <td className="py-3 px-4">
+                                  <div className="flex items-center gap-2.5">
+                                    <span className="w-7 h-7 rounded-full bg-forest-100 text-forest-900 font-bold text-[11px] flex items-center justify-center shrink-0">
+                                      {getInitials(pet?.nama ?? 'ST')}
+                                    </span>
+                                    <span className="font-bold text-slate-900">
+                                      {pet?.nama ?? '-'}
+                                    </span>
+                                  </div>
                                 </td>
                                 <td className="py-3 px-4 text-slate-700">{jab}</td>
                                 <td className="py-3 px-4">
                                   <span className="font-semibold text-slate-900">
                                     {shf?.nama ?? '-'}
                                   </span>{' '}
-                                  <span className="text-slate-600">
+                                  <span className="text-slate-600 tabular-nums">
                                     ({shf?.mulai ?? ''} - {shf?.selesai ?? ''})
                                   </span>
                                 </td>
@@ -312,7 +375,7 @@ export default function DashboardPage() {
                                       Belum Absen
                                     </span>
                                   ) : abs.status === 'Hadir' ? (
-                                    <span className="inline-block bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded font-bold text-[11px]">
+                                    <span className="inline-block bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded font-bold text-[11px] tabular-nums">
                                       Hadir ({abs.masuk})
                                     </span>
                                   ) : abs.status === 'Izin' ? (
@@ -349,8 +412,8 @@ export default function DashboardPage() {
                   )}
                 </div>
 
-                <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-                  <div className="p-4 sm:px-6 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+                <div className="bg-white rounded-xl border border-[#e2e7e2] overflow-hidden">
+                  <div className="p-4 sm:px-6 border-b border-[#e2e7e2] flex flex-wrap items-center justify-between gap-2 bg-[#fafbfa]">
                     <h2 className="font-bold text-slate-900 text-sm">
                       Penugasan Lapangan Mendesak
                     </h2>
@@ -361,7 +424,7 @@ export default function DashboardPage() {
                       Lihat Semua Tugas
                     </Link>
                   </div>
-                  {tugasPrioritas.length === 0 ? (
+                  {metrics.tugasPrioritas.length === 0 ? (
                     <EmptyState
                       title="Tidak Ada Tugas Mendesak"
                       description="Seluruh tugas prioritas tinggi telah diselesaikan."
@@ -370,7 +433,7 @@ export default function DashboardPage() {
                     />
                   ) : (
                     <div className="divide-y divide-slate-100">
-                      {tugasPrioritas.map((p) => (
+                      {metrics.tugasPrioritas.map((p) => (
                         <div
                           key={p.id}
                           className="p-4 px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 hover:bg-slate-50"
@@ -382,7 +445,7 @@ export default function DashboardPage() {
                                 {p.masterTugas?.prioritas ?? '-'}
                               </span>
                             </div>
-                            <p className="text-xs text-slate-600">
+                            <p className="text-xs text-slate-600 tabular-nums">
                               Petugas:{' '}
                               <span className="font-semibold text-slate-800">{p.namaPetugas}</span>{' '}
                               | Target: {p.tanggal}
@@ -405,24 +468,26 @@ export default function DashboardPage() {
               </div>
 
               <div className="space-y-6">
-                <div className="bg-white rounded-xl border border-slate-200 p-5">
+                <div className="bg-white rounded-xl border border-[#e2e7e2] p-5">
                   <div className="flex items-center justify-between mb-4">
                     <h2 className="font-bold text-slate-900 text-sm">Distribusi Jabatan</h2>
-                    <span className="text-xs text-slate-600 font-semibold">
-                      Total: {totalPetugasAktif} Aktif
+                    <span className="text-xs text-slate-600 font-semibold tabular-nums">
+                      Total: {metrics.activePetugas.length} Aktif
                     </span>
                   </div>
                   <div className="space-y-3.5">
                     {db.jabatan.map((j) => {
-                      const count = activePetugas.filter((p) => p.jabatanId === j.id).length;
-                      const pct = totalPetugasAktif
-                        ? Math.round((count / totalPetugasAktif) * 100)
+                      const count = metrics.activePetugas.filter(
+                        (p) => p.jabatanId === j.id
+                      ).length;
+                      const pct = metrics.activePetugas.length
+                        ? Math.round((count / metrics.activePetugas.length) * 100)
                         : 0;
                       return (
                         <div key={j.id}>
                           <div className="flex justify-between text-xs font-semibold mb-1.5">
                             <span className="text-slate-800">{j.nama}</span>
-                            <span className="text-slate-600">
+                            <span className="text-slate-600 tabular-nums">
                               {count} staf ({pct}%)
                             </span>
                           </div>
@@ -438,22 +503,26 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                <div className="bg-forest-950 text-white rounded-xl p-5 space-y-3">
+                <div className="bg-white border border-[#e2e7e2] rounded-xl p-5 space-y-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-forest-800 text-emerald-200 flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-lg bg-forest-950 text-emerald-200 flex items-center justify-center shrink-0">
                       <MountainIcon className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="font-bold text-sm leading-tight">Wisata Alam Genilangit</h3>
-                      <p className="text-xs text-emerald-200">Poncol, Magetan, Jawa Timur</p>
+                      <h3 className="font-bold text-sm text-slate-900 leading-tight">
+                        Wisata Alam Genilangit
+                      </h3>
+                      <p className="text-xs text-slate-600">Poncol, Magetan, Jawa Timur</p>
                     </div>
                   </div>
-                  <p className="text-xs text-slate-100 leading-relaxed">
-                    Destinasi wisata pegunungan di lereng Gunung Lawu dengan layanan spot gardu pandang, berkuda, rumah pohon, dan jalur trekking pinus. HRIS ini mengelola jadwal, presensi, dan tugas operasional harian staf wisata.
+                  <p className="text-xs text-slate-700 leading-relaxed">
+                    Sistem administrasi SDM untuk koordinasi pemandu, kasir tiket, keamanan, kebersihan, dan parkir di kawasan lereng Gunung Lawu.
                   </p>
-                  <div className="pt-3 border-t border-forest-800 flex justify-between text-xs text-emerald-200 font-medium">
+                  <div className="pt-3 border-t border-slate-100 flex justify-between text-xs text-slate-600 font-semibold">
                     <span>Arsip: GENILANGIT_HRIS.accdb</span>
-                    <span>SIM SDM</span>
+                    <Link href="/panduan" className="text-forest-800 hover:underline">
+                      Panduan
+                    </Link>
                   </div>
                 </div>
               </div>

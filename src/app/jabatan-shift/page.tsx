@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useHris } from '@/context/HrisContext';
+import { computeShiftDurationLabel } from '@/lib/hris-logic';
 import { DataViewState, EmptyState } from '@/components/DataViewState';
 import { BriefcaseIcon, ClockIcon, PlusIcon } from '@/components/Icons';
 
@@ -10,7 +11,7 @@ export default function JabatanShiftPage() {
 
   return (
     <div className="space-y-6">
-      <div className="pb-4 border-b border-slate-200">
+      <div className="pb-4 border-b border-[#e2e7e2]">
         <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
           Master Jabatan & Jam Shift
         </h1>
@@ -21,7 +22,7 @@ export default function JabatanShiftPage() {
 
       <DataViewState>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <section className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+          <section className="bg-white rounded-xl border border-[#e2e7e2] p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div className="flex items-center gap-2.5">
                 <span className="w-8 h-8 rounded-lg bg-forest-50 text-forest-800 flex items-center justify-center">
@@ -49,23 +50,30 @@ export default function JabatanShiftPage() {
             ) : (
               <div className="space-y-3">
                 {db.jabatan.map((j) => {
-                  const count = db.petugas.filter(
+                  const members = db.petugas.filter(
                     (p) => p.jabatanId === j.id && p.status === 'Aktif'
-                  ).length;
+                  );
                   return (
                     <div
                       key={j.id}
-                      className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 flex items-start justify-between gap-3"
+                      className="p-3.5 bg-[#fafbfa] rounded-lg border border-slate-200 space-y-2"
                     >
-                      <div className="space-y-1">
-                        <h3 className="font-bold text-slate-900 text-xs">{j.nama}</h3>
-                        <p className="text-xs text-slate-600 leading-relaxed">
-                          {j.deskripsi || 'Belum ada deskripsi tugas pokok.'}
-                        </p>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="space-y-1">
+                          <h3 className="font-bold text-slate-900 text-xs">{j.nama}</h3>
+                          <p className="text-xs text-slate-600 leading-relaxed">
+                            {j.deskripsi || 'Belum ada deskripsi tugas pokok.'}
+                          </p>
+                        </div>
+                        <span className="bg-forest-100 text-forest-900 text-[11px] font-bold px-2.5 py-1 rounded whitespace-nowrap shrink-0 tabular-nums">
+                          {members.length} Staf
+                        </span>
                       </div>
-                      <span className="bg-forest-100 text-forest-900 text-[11px] font-bold px-2.5 py-1 rounded whitespace-nowrap shrink-0">
-                        {count} Staf
-                      </span>
+                      {members.length > 0 && (
+                        <p className="text-[11px] text-slate-600 pt-1.5 border-t border-slate-200/70">
+                          Personel: {members.map((m) => m.nama).join(', ')}
+                        </p>
+                      )}
                     </div>
                   );
                 })}
@@ -73,7 +81,7 @@ export default function JabatanShiftPage() {
             )}
           </section>
 
-          <section className="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
+          <section className="bg-white rounded-xl border border-[#e2e7e2] p-5 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div className="flex items-center gap-2.5">
                 <span className="w-8 h-8 rounded-lg bg-sky-50 text-sky-800 flex items-center justify-center">
@@ -102,27 +110,30 @@ export default function JabatanShiftPage() {
               />
             ) : (
               <div className="space-y-3">
-                {db.shift.map((s) => (
-                  <div
-                    key={s.id}
-                    className="p-3.5 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-lg bg-sky-100 text-sky-800 flex items-center justify-center shrink-0">
-                        <ClockIcon className="w-4 h-4" />
+                {db.shift.map((s) => {
+                  const duration = computeShiftDurationLabel(s.mulai, s.selesai);
+                  return (
+                    <div
+                      key={s.id}
+                      className="p-3.5 bg-[#fafbfa] rounded-lg border border-slate-200 flex items-center justify-between gap-3"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-lg bg-sky-100 text-sky-800 flex items-center justify-center shrink-0">
+                          <ClockIcon className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <h3 className="font-bold text-slate-900 text-xs">{s.nama}</h3>
+                          <p className="text-xs text-slate-700 font-mono font-semibold mt-0.5 tabular-nums">
+                            {s.mulai} s/d {s.selesai} WIB
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <h3 className="font-bold text-slate-900 text-xs">{s.nama}</h3>
-                        <p className="text-xs text-slate-700 font-mono font-semibold mt-0.5">
-                          {s.mulai} s/d {s.selesai} WIB
-                        </p>
-                      </div>
+                      <span className="bg-sky-100 text-sky-900 text-[11px] font-bold px-2.5 py-1 rounded tabular-nums">
+                        {duration}
+                      </span>
                     </div>
-                    <span className="text-xs text-slate-600 font-semibold">
-                      Operasional Harian
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>

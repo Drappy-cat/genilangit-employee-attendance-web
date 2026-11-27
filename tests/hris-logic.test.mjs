@@ -2,13 +2,23 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildCsvContent,
+  computeShiftDurationLabel,
   evaluateAttendancePunctuality,
   getAvailableSchedulesForAttendance,
+  getInitials,
   getUnverifiedSchedules,
   hasAttendanceForSchedule,
   hasScheduleConflict,
   parseImportedAccessJson,
 } from '../src/lib/hris-logic.ts';
+
+test('getInitials and computeShiftDurationLabel format accurately', () => {
+  assert.equal(getInitials('Budi Santoso'), 'BS');
+  assert.equal(getInitials('Siti'), 'SI');
+  assert.equal(computeShiftDurationLabel('07:00', '14:00'), '7 jam');
+  assert.equal(computeShiftDurationLabel('08:00', '15:30'), '7j 30m');
+  assert.equal(computeShiftDurationLabel('14:00', '07:00'), '-');
+});
 
 test('hasScheduleConflict enforces composite unique (petugasId + tanggal + shiftId)', () => {
   const jadwals = [

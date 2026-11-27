@@ -34,7 +34,7 @@ function formatIndoDate(isoDate: string): string {
 }
 
 export default function LaporanPage() {
-  const { db, todayIso } = useHris();
+  const { db, lookups, todayIso } = useHris();
   const [reportType, setReportType] = useState<ReportType>('petugas');
   const printDateText = formatIndoDate(todayIso);
 
@@ -42,7 +42,7 @@ export default function LaporanPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200 no-print">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#e2e7e2] no-print">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
             Pusat Laporan & Rekapitulasi
@@ -64,7 +64,7 @@ export default function LaporanPage() {
       <DataViewState>
         <div className="space-y-6">
           <div
-            className="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap items-center gap-2.5 no-print"
+            className="bg-white p-4 rounded-xl border border-[#e2e7e2] flex flex-wrap items-center gap-2.5 no-print"
             role="group"
             aria-label="Pilih jenis laporan"
           >
@@ -81,7 +81,7 @@ export default function LaporanPage() {
                   onClick={() => setReportType(rep.id)}
                   className={`px-3.5 min-h-[44px] rounded-lg text-xs font-bold transition-colors ${
                     selected
-                      ? 'bg-forest-50 text-forest-900 border-2 border-forest-700'
+                      ? 'bg-forest-950 text-white'
                       : 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-50'
                   }`}
                 >
@@ -93,7 +93,7 @@ export default function LaporanPage() {
 
           <article
             id="print-area"
-            className="bg-white rounded-xl border border-slate-200 p-6 sm:p-8 max-w-5xl mx-auto space-y-6"
+            className="bg-white rounded-xl border border-[#e2e7e2] p-6 sm:p-8 max-w-5xl mx-auto space-y-6"
           >
             <div className="border-b-2 border-forest-950 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-4">
@@ -122,7 +122,7 @@ export default function LaporanPage() {
             <div className="overflow-x-auto space-y-3">
               {reportType === 'petugas' && (
                 <>
-                  <table className="w-full text-left text-xs border border-slate-300">
+                  <table className="w-full text-left text-xs border border-slate-300 tabular-nums">
                     <thead className="bg-slate-100 font-bold border-b border-slate-300 text-slate-900">
                       <tr>
                         <th className="p-2.5 border-r border-slate-300">No</th>
@@ -136,7 +136,7 @@ export default function LaporanPage() {
                     </thead>
                     <tbody className="divide-y divide-slate-200">
                       {db.petugas.map((p, idx) => {
-                        const jab = db.jabatan.find((j) => j.id === p.jabatanId)?.nama ?? '-';
+                        const jab = lookups.jabatanById.get(p.jabatanId)?.nama ?? '-';
                         return (
                           <tr key={p.id}>
                             <td className="p-2.5 border-r border-slate-300 text-center">
@@ -153,7 +153,7 @@ export default function LaporanPage() {
                       })}
                     </tbody>
                   </table>
-                  <div className="text-right text-xs font-bold text-slate-800">
+                  <div className="text-right text-xs font-bold text-slate-800 tabular-nums">
                     Total Petugas: {db.petugas.length} Orang
                   </div>
                 </>
@@ -161,7 +161,7 @@ export default function LaporanPage() {
 
               {reportType === 'jadwal' && (
                 <>
-                  <table className="w-full text-left text-xs border border-slate-300">
+                  <table className="w-full text-left text-xs border border-slate-300 tabular-nums">
                     <thead className="bg-slate-100 font-bold border-b border-slate-300 text-slate-900">
                       <tr>
                         <th className="p-2.5 border-r border-slate-300">No</th>
@@ -174,8 +174,8 @@ export default function LaporanPage() {
                     </thead>
                     <tbody className="divide-y divide-slate-200">
                       {db.jadwal.map((j, idx) => {
-                        const pet = db.petugas.find((p) => p.id === j.petugasId)?.nama ?? '-';
-                        const shf = db.shift.find((s) => s.id === j.shiftId);
+                        const pet = lookups.petugasById.get(j.petugasId)?.nama ?? '-';
+                        const shf = lookups.shiftById.get(j.shiftId);
                         return (
                           <tr key={j.id}>
                             <td className="p-2.5 border-r border-slate-300 text-center">
@@ -197,7 +197,7 @@ export default function LaporanPage() {
                       })}
                     </tbody>
                   </table>
-                  <div className="text-right text-xs font-bold text-slate-800">
+                  <div className="text-right text-xs font-bold text-slate-800 tabular-nums">
                     Total Jadwal Terjadwal: {db.jadwal.length} Shift
                   </div>
                 </>
@@ -205,7 +205,7 @@ export default function LaporanPage() {
 
               {reportType === 'absensi' && (
                 <>
-                  <table className="w-full text-left text-xs border border-slate-300">
+                  <table className="w-full text-left text-xs border border-slate-300 tabular-nums">
                     <thead className="bg-slate-100 font-bold border-b border-slate-300 text-slate-900">
                       <tr>
                         <th className="p-2.5 border-r border-slate-300">No</th>
@@ -219,9 +219,9 @@ export default function LaporanPage() {
                     </thead>
                     <tbody className="divide-y divide-slate-200">
                       {db.absensi.map((a, idx) => {
-                        const jad = db.jadwal.find((j) => j.id === a.jadwalId);
-                        const pet = db.petugas.find((p) => p.id === jad?.petugasId)?.nama ?? '-';
-                        const shf = db.shift.find((s) => s.id === jad?.shiftId);
+                        const jad = lookups.jadwalById.get(a.jadwalId);
+                        const pet = jad ? lookups.petugasById.get(jad.petugasId)?.nama ?? '-' : '-';
+                        const shf = jad ? lookups.shiftById.get(jad.shiftId) : undefined;
                         const evalW = evaluateAttendancePunctuality(a, shf);
                         return (
                           <tr key={a.id}>
@@ -257,7 +257,7 @@ export default function LaporanPage() {
                       })}
                     </tbody>
                   </table>
-                  <div className="text-right text-xs font-bold text-slate-800">
+                  <div className="text-right text-xs font-bold text-slate-800 tabular-nums">
                     Total Absensi: {db.absensi.length} Catatan
                   </div>
                 </>
@@ -265,7 +265,7 @@ export default function LaporanPage() {
 
               {reportType === 'penugasan' && (
                 <>
-                  <table className="w-full text-left text-xs border border-slate-300">
+                  <table className="w-full text-left text-xs border border-slate-300 tabular-nums">
                     <thead className="bg-slate-100 font-bold border-b border-slate-300 text-slate-900">
                       <tr>
                         <th className="p-2.5 border-r border-slate-300">No</th>
@@ -278,8 +278,8 @@ export default function LaporanPage() {
                     </thead>
                     <tbody className="divide-y divide-slate-200">
                       {db.penugasan.map((p, idx) => {
-                        const t = db.tugas.find((tg) => tg.id === p.tugasId);
-                        const pet = db.petugas.find((pt) => pt.id === p.petugasId)?.nama ?? '-';
+                        const t = lookups.tugasById.get(p.tugasId);
+                        const pet = lookups.petugasById.get(p.petugasId)?.nama ?? '-';
                         return (
                           <tr key={p.id}>
                             <td className="p-2.5 border-r border-slate-300 text-center">
@@ -301,7 +301,7 @@ export default function LaporanPage() {
                       })}
                     </tbody>
                   </table>
-                  <div className="text-right text-xs font-bold text-slate-800">
+                  <div className="text-right text-xs font-bold text-slate-800 tabular-nums">
                     Total Penugasan: {db.penugasan.length} Tugas
                   </div>
                 </>

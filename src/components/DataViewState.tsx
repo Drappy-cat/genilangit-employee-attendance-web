@@ -4,11 +4,7 @@ import React, { useState } from 'react';
 import { useHris } from '@/context/HrisContext';
 import { DatabaseIcon, RefreshIcon, WarningIcon } from '@/components/Icons';
 
-export function DataViewState({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export function DataViewState({ children }: { children: React.ReactNode }) {
   const { isLoading, error, isEmptyCloud, refreshData, seedCloudFromDefault, openModal, showToast } =
     useHris();
   const [seeding, setSeeding] = useState(false);
@@ -18,25 +14,28 @@ export function DataViewState({
       <div
         role="status"
         aria-live="polite"
-        className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-3"
+        aria-busy="true"
+        className="space-y-5"
       >
-        <div className="w-8 h-8 border-2 border-forest-700 border-t-transparent rounded-full animate-spin mx-auto" />
-        <p className="text-sm font-semibold text-slate-800">
+        <p className="text-xs font-semibold text-slate-700">
           Memuat data operasional GENILANGIT HRIS...
         </p>
-        <p className="text-xs text-slate-600">
-          Menghubungkan ke basis data dan menyiapkan ringkasan terbaru.
-        </p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-5 h-36 rounded-xl bg-slate-200/70 border border-[#e2e7e2]" />
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="h-36 rounded-xl bg-white border border-[#e2e7e2]" />
+            <div className="h-36 rounded-xl bg-white border border-[#e2e7e2]" />
+            <div className="h-36 rounded-xl bg-white border border-[#e2e7e2]" />
+          </div>
+        </div>
+        <div className="h-72 rounded-xl bg-white border border-[#e2e7e2]" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div
-        role="alert"
-        className="bg-rose-50 border border-rose-200 rounded-xl p-6 space-y-4"
-      >
+      <div role="alert" className="bg-rose-50 border border-rose-200 rounded-xl p-6 space-y-4">
         <div className="flex items-start gap-3">
           <WarningIcon className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" />
           <div className="space-y-1">
@@ -125,7 +124,7 @@ export function EmptyState({
 }) {
   return (
     <div className="py-10 px-4 text-center space-y-3">
-      <p className="text-sm font-bold text-slate-800">{title}</p>
+      <p className="text-sm font-bold text-slate-900">{title}</p>
       <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">{description}</p>
       {actionLabel && onAction && (
         <button

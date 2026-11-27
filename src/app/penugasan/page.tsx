@@ -16,9 +16,26 @@ const FILTER_OPTIONS: FilterStatus[] = [
 ];
 
 export default function PenugasanPage() {
-  const { db, openModal, updatePenugasanStatus, showToast } = useHris();
+  const { db, lookups, openModal, updatePenugasanStatus, showToast } = useHris();
   const [activeFilter, setActiveFilter] = useState<FilterStatus>('Semua');
   const [busyId, setBusyId] = useState<number | null>(null);
+
+  const counts = useMemo(() => {
+    const map: Record<FilterStatus, number> = {
+      Semua: db.penugasan.length,
+      'Belum Dikerjakan': 0,
+      'Sedang Dikerjakan': 0,
+      Selesai: 0,
+    };
+    for (const p of db.penugasan) {
+      map[p.status]++;
+    }
+    return map;
+  }, [db.penugasan]);
+
+  const completionPct = db.penugasan.length
+    ? Math.round((counts.Selesai / db.penugasan.length) * 100)
+    : 0;
 
   const filteredList = useMemo(() => {
     if (activeFilter === 'Semua') return db.penugasan;
@@ -38,13 +55,13 @@ export default function PenugasanPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#e2e7e2]">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
             Distribusi & Monitoring Tugas
           </h1>
-          <p className="text-sm text-slate-600 mt-0.5">
-            Penugasan khusus di lapangan (kebersihan jalur, perawatan fasilitas, briefing) dengan pelacakan status pengerjaan.
+          <p className="text-sm text-slate-600 mt-0.5 tabular-nums">
+            {counts.Selesai} dari {counts.Semua} penugasan lapangan telah diselesaikan ({completionPct}%).
           </p>
         </div>
         <button
@@ -59,29 +76,44 @@ export default function PenugasanPage() {
 
       <DataViewState>
         <div className="space-y-6">
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter status tugas">
-            {FILTER_OPTIONS.map((option) => {
-              const selected = activeFilter === option;
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => setActiveFilter(option)}
-                  className={`px-3.5 min-h-[44px] rounded-lg text-xs font-bold transition-colors ${
-                    selected
-                      ? 'bg-forest-700 text-white'
-                      : 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-100'
-                  }`}
-                >
-                  {option}
-                </button>
-              );
-            })}
+          <div className="bg-white p-4 rounded-xl border border-[#e2e7e2] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Filter status tugas">
+              {FILTER_OPTIONS.map((option) => {
+                const selected = activeFilter === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setActiveFilter(option)}
+                    className={`px-3.5 min-h-[44px] rounded-lg text-xs font-bold transition-colors tabular-nums ${
+                      selected
+                        ? 'bg-forest-700 text-white'
+                        : 'bg-slate-50 text-slate-800 border border-slate-300 hover:bg-slate-100'
+                    }`}
+                  >
+                    {option} ({counts[option]})
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="w-full lg:w-64 space-y-1">
+              <div className="flex justify-between text-[11px] font-bold text-slate-700 tabular-nums">
+                <span>Progres Penyelesaian</span>
+                <span>{completionPct}%</span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div
+                  className="h-full bg-forest-700 rounded-full transition-all duration-300"
+                  style={{ width: `${completionPct}%` }}
+                />
+              </div>
+            </div>
           </div>
 
           {filteredList.length === 0 ? (
-            <div className="bg-white rounded-xl border border-slate-200">
+            <div className="bg-white rounded-xl border border-[#e2e7e2]">
               <EmptyState
                 title={`Tidak Ada Penugasan "${activeFilter}"`}
                 description="Belum ada catatan tugas yang sesuai dengan filter status yang dipilih."
@@ -94,8 +126,8 @@ export default function PenugasanPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredList.map((p) => {
-                const masterTugas = db.tugas.find((tg) => tg.id === p.tugasId);
-                const pet = db.petugas.find((pt) => pt.id === p.petugasId);
+                const masterTugas = lookups.tugasById.get(p.tugasId);
+                const pet = lookups.petugasById.get(p.petugasId);
 
                 const prioBadgeClass =
                   masterTugas?.prioritas === 'Tinggi'
@@ -109,7 +141,7 @@ export default function PenugasanPage() {
                     ? 'border-amber-300 bg-amber-50/40'
                     : p.status === 'Selesai'
                       ? 'border-emerald-300 bg-emerald-50/30'
-                      : 'border-slate-200 bg-white';
+                      : 'border-[#e2e7e2] bg-white';
 
                 return (
                   <article
@@ -123,7 +155,7 @@ export default function PenugasanPage() {
                             ? 'Prioritas Tinggi'
                             : masterTugas?.prioritas ?? 'Sedang'}
                         </span>
-                        <span className="text-xs font-mono text-slate-600 font-semibold">
+                        <span className="text-xs font-mono text-slate-600 font-semibold tabular-nums">
                           {p.tanggal}
                         </span>
                       </div>

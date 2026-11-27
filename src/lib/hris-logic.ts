@@ -17,6 +17,26 @@ export function formatTimeShort(timeValue: string | null | undefined): string {
   return timeValue.slice(0, 5);
 }
 
+export function getInitials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'ST';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+export function computeShiftDurationLabel(mulai: string, selesai: string): string {
+  const [h1, m1] = mulai.split(':').map(Number);
+  const [h2, m2] = selesai.split(':').map(Number);
+  if (Number.isNaN(h1) || Number.isNaN(m1) || Number.isNaN(h2) || Number.isNaN(m2)) {
+    return '-';
+  }
+  const diffMinutes = h2 * 60 + m2 - (h1 * 60 + m1);
+  if (diffMinutes <= 0) return '-';
+  const hours = Math.floor(diffMinutes / 60);
+  const mins = diffMinutes % 60;
+  return mins === 0 ? `${hours} jam` : `${hours}j ${mins}m`;
+}
+
 /**
  * Enforces the Microsoft Access composite unique constraint on tbl_Jadwal:
  * one staff member cannot hold two shifts on the same date and shift ID.

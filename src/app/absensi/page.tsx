@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useHris } from '@/context/HrisContext';
 import {
   evaluateAttendancePunctuality,
@@ -10,12 +10,43 @@ import { DataViewState, EmptyState } from '@/components/DataViewState';
 import { ClipboardUserIcon, DownloadIcon, WarningIcon } from '@/components/Icons';
 
 export default function AbsensiPage() {
-  const { db, todayIso, openModal, exportCsv } = useHris();
-  const unverified = getUnverifiedSchedules(db.jadwal, db.absensi, todayIso);
+  const { db, lookups, todayIso, openModal, exportCsv } = useHris();
+
+  const { unverified, stats } = useMemo(() => {
+    const unv = getUnverifiedSchedules(db.jadwal, db.absensi, todayIso);
+    let hadir = 0;
+    let tepatWaktu = 0;
+    let terlambat = 0;
+    let izinSakit = 0;
+
+    for (const a of db.absensi) {
+      if (a.status === 'Hadir') {
+        hadir++;
+        const jad = lookups.jadwalById.get(a.jadwalId);
+        const shf = jad ? lookups.shiftById.get(jad.shiftId) : undefined;
+        const evalW = evaluateAttendancePunctuality(a, shf);
+        if (evalW === 'Tepat Waktu') tepatWaktu++;
+        if (evalW === 'Terlambat') terlambat++;
+      } else {
+        izinSakit++;
+      }
+    }
+
+    return {
+      unverified: unv,
+      stats: {
+        total: db.absensi.length,
+        hadir,
+        tepatWaktu,
+        terlambat,
+        izinSakit,
+      },
+    };
+  }, [db.absensi, db.jadwal, lookups.jadwalById, lookups.shiftById, todayIso]);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#e2e7e2]">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
             Pencatatan Absensi & Kehadiran
@@ -46,6 +77,33 @@ export default function AbsensiPage() {
 
       <DataViewState>
         <div className="space-y-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="bg-white p-4 rounded-xl border border-[#e2e7e2]">
+              <span className="text-[11px] font-bold text-slate-600 uppercase">Total Catatan</span>
+              <div className="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">
+                {stats.total}
+              </div>
+            </div>
+            <div className="bg-white p-4 rounded-xl border border-[#e2e7e2]">
+              <span className="text-[11px] font-bold text-slate-600 uppercase">Tepat Waktu</span>
+              <div className="text-2xl font-extrabold text-emerald-800 mt-1 tabular-nums">
+                {stats.tepatWaktu}
+              </div>
+            </div>
+            <div className="bg-white p-4 rounded-xl border border-[#e2e7e2]">
+              <span className="text-[11px] font-bold text-slate-600 uppercase">Terlambat</span>
+              <div className="text-2xl font-extrabold text-rose-800 mt-1 tabular-nums">
+                {stats.terlambat}
+              </div>
+            </div>
+            <div className="bg-white p-4 rounded-xl border border-[#e2e7e2]">
+              <span className="text-[11px] font-bold text-slate-600 uppercase">Izin / Sakit</span>
+              <div className="text-2xl font-extrabold text-blue-900 mt-1 tabular-nums">
+                {stats.izinSakit}
+              </div>
+            </div>
+          </div>
+
           {unverified.length > 0 && (
             <section
               aria-label="Jadwal lampau yang memerlukan verifikasi"
@@ -65,8 +123,8 @@ export default function AbsensiPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 {unverified.map((j) => {
-                  const pet = db.petugas.find((p) => p.id === j.petugasId);
-                  const shf = db.shift.find((s) => s.id === j.shiftId);
+                  const pet = lookups.petugasById.get(j.petugasId);
+                  const shf = lookups.shiftById.get(j.shiftId);
                   return (
                     <div
                       key={j.id}
@@ -76,7 +134,7 @@ export default function AbsensiPage() {
                         <p className="font-bold text-slate-900 truncate">
                           {pet?.nama ?? '-'}
                         </p>
-                        <p className="text-slate-600 font-mono text-[11px]">
+                        <p className="text-slate-600 font-mono text-[11px] tabular-nums">
                           {j.tanggal} | {shf?.nama ?? '-'}
                         </p>
                       </div>
@@ -94,8 +152,8 @@ export default function AbsensiPage() {
             </section>
           )}
 
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-            <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+          <div className="bg-white rounded-xl border border-[#e2e7e2] overflow-hidden">
+            <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-[#fafbfa]">
               <h2 className="font-bold text-slate-900 text-sm">Riwayat Catatan Absensi</h2>
               <span className="text-xs text-slate-600 font-medium">
                 1 Jadwal maksimal 1 catatan absensi (One-to-One)
@@ -125,9 +183,9 @@ export default function AbsensiPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {db.absensi.map((a) => {
-                      const jad = db.jadwal.find((j) => j.id === a.jadwalId);
-                      const pet = db.petugas.find((p) => p.id === jad?.petugasId);
-                      const shf = db.shift.find((s) => s.id === jad?.shiftId);
+                      const jad = lookups.jadwalById.get(a.jadwalId);
+                      const pet = jad ? lookups.petugasById.get(jad.petugasId) : undefined;
+                      const shf = jad ? lookups.shiftById.get(jad.shiftId) : undefined;
                       const evalWaktu = evaluateAttendancePunctuality(a, shf);
 
                       const stClass =
@@ -141,20 +199,20 @@ export default function AbsensiPage() {
                         <tr key={a.id} className="hover:bg-slate-50 transition-colors">
                           <td className="py-3.5 px-4">
                             <div className="font-bold text-slate-900">{pet?.nama ?? '-'}</div>
-                            <div className="text-xs text-slate-600 font-mono">
+                            <div className="text-xs text-slate-600 font-mono tabular-nums">
                               {jad?.tanggal ?? '-'}
                             </div>
                           </td>
                           <td className="py-3.5 px-4 text-slate-800">
                             <span className="font-semibold">{shf?.nama ?? '-'}</span>{' '}
-                            <span className="text-slate-600 font-mono">
+                            <span className="text-slate-600 font-mono tabular-nums">
                               ({shf?.mulai ?? '-'})
                             </span>
                           </td>
-                          <td className="py-3.5 px-4 font-mono font-bold text-slate-800">
+                          <td className="py-3.5 px-4 font-mono font-bold text-slate-800 tabular-nums">
                             {a.masuk || '-'}
                           </td>
-                          <td className="py-3.5 px-4 font-mono font-bold text-slate-800">
+                          <td className="py-3.5 px-4 font-mono font-bold text-slate-800 tabular-nums">
                             {a.keluar || '-'}
                           </td>
                           <td className="py-3.5 px-4">

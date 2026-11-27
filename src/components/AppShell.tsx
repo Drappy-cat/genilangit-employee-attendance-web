@@ -19,6 +19,7 @@ import {
   MenuIcon,
   RefreshIcon,
   ReportDocIcon,
+  SidebarCollapseIcon,
 } from '@/components/Icons';
 import { ToastContainer } from '@/components/ToastContainer';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -29,16 +30,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { db, todayIso, mode, openModal, resetSimulationData } = useHris();
   const [clockText, setClockText] = useState<string>('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const mobileMenuBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    const savedCollapsed = window.localStorage.getItem('GENILANGIT_SIDEBAR_COLLAPSED');
+    if (savedCollapsed === '1') {
+      const t = window.setTimeout(() => setSidebarCollapsed(true), 0);
+      return () => window.clearTimeout(t);
+    }
+  }, []);
 
   useEffect(() => {
     const updateClock = () => {
       const now = new Date();
       const formatted = now.toLocaleDateString('id-ID', {
         weekday: 'long',
-        year: 'numeric',
-        month: 'long',
         day: 'numeric',
+        month: 'short',
+        year: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
       });
@@ -63,6 +73,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [mobileMenuOpen]);
+
+  function toggleSidebarCollapse() {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      window.localStorage.setItem('GENILANGIT_SIDEBAR_COLLAPSED', next ? '1' : '0');
+      return next;
+    });
+  }
 
   const activePetugasCount = db.petugas.filter((p) => p.status === 'Aktif').length;
   const unverifiedCount = getUnverifiedSchedules(db.jadwal, db.absensi, todayIso).length;
@@ -103,138 +121,203 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const outputNav = [
     { href: '/laporan', label: 'Pusat Laporan', icon: ReportDocIcon },
-    { href: '/panduan', label: 'Panduan & Sinkron Access', icon: BookIcon },
+    { href: '/panduan', label: 'Panduan & Access', icon: BookIcon },
   ];
 
-  const sidebarContent = (
-    <div className="flex flex-col h-full bg-white">
-      <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-lg bg-forest-950 text-white flex items-center justify-center shrink-0">
-            <GenilangitPineMark className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="font-bold text-slate-900 text-sm leading-tight truncate">
-              GENILANGIT HRIS
-            </p>
-            <p className="text-xs text-slate-600 font-medium truncate">
-              Administrasi SDM Wisata
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            setMobileMenuOpen(false);
-            mobileMenuBtnRef.current?.focus();
-          }}
-          aria-label="Tutup menu navigasi"
-          className="lg:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100"
+  const renderSidebar = (isMobileDrawer: boolean) => {
+    const collapsed = !isMobileDrawer && sidebarCollapsed;
+    return (
+      <div className="flex flex-col h-full bg-white">
+        <div
+          className={`px-4 py-4 border-b border-[#e2e7e2] flex items-center ${
+            collapsed ? 'justify-center' : 'justify-between gap-3'
+          }`}
         >
-          <CloseIcon className="w-5 h-5" />
-        </button>
-      </div>
-
-      <nav aria-label="Navigasi utama" className="flex-1 p-3 space-y-1 overflow-y-auto">
-        <div className="px-3 py-2 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-          Menu Utama
-        </div>
-
-        {primaryNav.map((item) => {
-          const isActive = pathname === item.href;
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setMobileMenuOpen(false)}
-              aria-current={isActive ? 'page' : undefined}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-lg text-sm transition-colors ${
-                isActive
-                  ? 'bg-forest-50 text-forest-900 font-bold border-l-4 border-forest-800'
-                  : 'text-slate-700 font-semibold hover:bg-slate-100 hover:text-slate-950'
-              }`}
-            >
-              <Icon
-                className={`w-4 h-4 shrink-0 ${
-                  isActive ? 'text-forest-800' : 'text-slate-600'
-                }`}
-              />
-              <span className="flex-1 truncate">{item.label}</span>
-              {item.badge !== null && (
-                <span
-                  className={`text-[11px] py-0.5 px-2 rounded-full font-bold shrink-0 ${item.badgeTone}`}
-                >
-                  {item.badge}
-                </span>
-              )}
-            </Link>
-          );
-        })}
-
-        <div className="pt-4 px-3 py-2 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
-          Output & Cetak
-        </div>
-
-        {outputNav.map((item) => {
-          const isActive = pathname === item.href;
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setMobileMenuOpen(false)}
-              aria-current={isActive ? 'page' : undefined}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 min-h-[44px] rounded-lg text-sm transition-colors ${
-                isActive
-                  ? 'bg-forest-50 text-forest-900 font-bold border-l-4 border-forest-800'
-                  : 'text-slate-700 font-semibold hover:bg-slate-100 hover:text-slate-950'
-              }`}
-            >
-              <Icon
-                className={`w-4 h-4 shrink-0 ${
-                  isActive ? 'text-forest-800' : 'text-slate-600'
-                }`}
-              />
-              <span className="truncate">{item.label}</span>
-            </Link>
-          );
-        })}
-      </nav>
-
-      <div className="p-3 border-t border-slate-200 bg-slate-50 space-y-2">
-        <button
-          type="button"
-          onClick={() => openModal('access-sync')}
-          className="w-full flex items-center justify-center gap-2 px-3 min-h-[44px] rounded-lg bg-white border border-slate-300 text-slate-800 hover:bg-slate-100 text-xs font-bold transition-colors"
-        >
-          <DatabaseIcon className="w-4 h-4 text-forest-800" />
-          <span>Sinkronisasi MS Access</span>
-        </button>
-
-        <div className="flex items-center justify-between px-1 pt-1">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-full bg-forest-800 text-white flex items-center justify-center font-bold text-xs shrink-0">
-              AD
+          <div className={`flex items-center gap-3 min-w-0 ${collapsed ? 'sr-only' : ''}`}>
+            <div className="w-9 h-9 rounded-lg bg-forest-950 text-white flex items-center justify-center shrink-0">
+              <GenilangitPineMark className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-bold text-slate-900 truncate">Admin SDM</div>
-              <div className="text-[11px] text-slate-600 truncate">Pengelola Wisata</div>
+              <p className="font-bold text-slate-900 text-sm leading-tight truncate">
+                GENILANGIT HRIS
+              </p>
+              <p className="text-[11px] text-slate-600 font-medium truncate">
+                Administrasi SDM Wisata
+              </p>
             </div>
           </div>
+
+          {collapsed && (
+            <div className="w-9 h-9 rounded-lg bg-forest-950 text-white flex items-center justify-center shrink-0">
+              <GenilangitPineMark className="w-5 h-5" />
+            </div>
+          )}
+
+          {isMobileDrawer ? (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                mobileMenuBtnRef.current?.focus();
+              }}
+              aria-label="Tutup menu navigasi"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100"
+            >
+              <CloseIcon className="w-5 h-5" />
+            </button>
+          ) : null}
+        </div>
+
+        <nav aria-label="Navigasi utama" className="flex-1 p-2.5 space-y-1 overflow-y-auto">
+          {!collapsed && (
+            <div className="px-3 py-1.5 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+              Menu Utama
+            </div>
+          )}
+
+          {primaryNav.map((item) => {
+            const isActive = pathname === item.href;
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                aria-current={isActive ? 'page' : undefined}
+                aria-label={item.label}
+                title={collapsed ? item.label : undefined}
+                className={`w-full flex items-center min-h-[44px] rounded-lg text-sm transition-colors ${
+                  collapsed ? 'justify-center px-2' : 'gap-3 px-3 py-2'
+                } ${
+                  isActive
+                    ? 'bg-forest-950 text-white font-bold'
+                    : 'text-slate-700 font-semibold hover:bg-[#f4f6f4] hover:text-slate-950'
+                }`}
+              >
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${
+                    isActive ? 'text-emerald-200' : 'text-slate-600'
+                  }`}
+                />
+                {!collapsed && (
+                  <>
+                    <span className="flex-1 truncate">{item.label}</span>
+                    {item.badge !== null && (
+                      <span
+                        className={`text-[11px] py-0.5 px-2 rounded-md font-bold shrink-0 tabular-nums ${
+                          isActive
+                            ? 'bg-forest-800 text-emerald-100'
+                            : item.badgeTone
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </>
+                )}
+              </Link>
+            );
+          })}
+
+          {!collapsed ? (
+            <div className="pt-4 px-3 py-1.5 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+              Output & Integrasi
+            </div>
+          ) : (
+            <div className="my-2 border-t border-[#e2e7e2]" />
+          )}
+
+          {outputNav.map((item) => {
+            const isActive = pathname === item.href;
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
+                aria-current={isActive ? 'page' : undefined}
+                aria-label={item.label}
+                title={collapsed ? item.label : undefined}
+                className={`w-full flex items-center min-h-[44px] rounded-lg text-sm transition-colors ${
+                  collapsed ? 'justify-center px-2' : 'gap-3 px-3 py-2'
+                } ${
+                  isActive
+                    ? 'bg-forest-950 text-white font-bold'
+                    : 'text-slate-700 font-semibold hover:bg-[#f4f6f4] hover:text-slate-950'
+                }`}
+              >
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${
+                    isActive ? 'text-emerald-200' : 'text-slate-600'
+                  }`}
+                />
+                {!collapsed && <span className="truncate">{item.label}</span>}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="p-2.5 border-t border-[#e2e7e2] bg-[#fafbfa] space-y-2">
           <button
             type="button"
-            onClick={resetSimulationData}
-            aria-label="Reset data ke simulasi default"
-            title="Reset data ke simulasi default"
-            className="text-slate-600 hover:text-rose-700 hover:bg-white rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
+            onClick={() => openModal('access-sync')}
+            aria-label="Sinkronisasi MS Access"
+            title={collapsed ? 'Sinkronisasi MS Access' : undefined}
+            className={`w-full flex items-center justify-center min-h-[44px] rounded-lg bg-white border border-slate-300 text-slate-800 hover:bg-slate-100 text-xs font-bold transition-colors ${
+              collapsed ? 'px-2' : 'gap-2 px-3'
+            }`}
           >
-            <RefreshIcon className="w-4 h-4" />
+            <DatabaseIcon className="w-4 h-4 text-forest-800 shrink-0" />
+            {!collapsed && <span>Sinkronisasi MS Access</span>}
           </button>
+
+          {!isMobileDrawer && (
+            <button
+              type="button"
+              onClick={toggleSidebarCollapse}
+              aria-expanded={!sidebarCollapsed}
+              aria-label={sidebarCollapsed ? 'Perluas sidebar navigasi' : 'Perkecil sidebar navigasi'}
+              className={`w-full flex items-center min-h-[40px] rounded-lg text-slate-700 hover:bg-slate-200/70 text-xs font-semibold transition-colors ${
+                collapsed ? 'justify-center px-2' : 'justify-between px-3'
+              }`}
+            >
+              {!collapsed && <span>Tampilan Ringkas</span>}
+              <SidebarCollapseIcon
+                className={`w-4 h-4 transition-transform ${collapsed ? 'rotate-180' : ''}`}
+              />
+            </button>
+          )}
+
+          <div
+            className={`flex items-center pt-1 ${
+              collapsed ? 'justify-center' : 'justify-between px-1'
+            }`}
+          >
+            {!collapsed && (
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-forest-900 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                  AD
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-bold text-slate-900 truncate">Admin SDM</div>
+                  <div className="text-[11px] text-slate-600 truncate">Pengelola Wisata</div>
+                </div>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={resetSimulationData}
+              aria-label="Reset data ke simulasi default"
+              title="Reset data ke simulasi default"
+              className="text-slate-600 hover:text-rose-700 hover:bg-white rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
+            >
+              <RefreshIcon className="w-4 h-4" />
+            </button>
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <>
@@ -242,40 +325,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         Lewati ke konten utama
       </a>
 
-      <header className="bg-forest-950 text-white text-xs py-2 px-4 flex flex-wrap justify-between items-center gap-2 no-print">
-        <div className="flex items-center gap-2.5">
-          <button
-            ref={mobileMenuBtnRef}
-            type="button"
-            onClick={() => setMobileMenuOpen(true)}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="mobile-nav-drawer"
-            aria-label="Buka menu navigasi"
-            className="lg:hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[40px] rounded bg-forest-900 border border-forest-700 text-white font-bold"
-          >
-            <MenuIcon className="w-4 h-4" />
-            <span>Menu</span>
-          </button>
-          <span className="font-semibold tracking-wide">
-            GENILANGIT HRIS v1.0 | Wisata Alam Genilangit, Poncol, Magetan
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {clockText && <span className="text-emerald-200 font-medium">{clockText}</span>}
-          <button
-            type="button"
-            onClick={() => openModal('access-sync')}
-            className="bg-forest-900 hover:bg-forest-800 text-emerald-100 px-2.5 py-1 rounded text-[11px] font-bold border border-forest-700 transition-colors"
-          >
-            {mode === 'supabase' ? 'Basis Data: Supabase Cloud' : 'Basis Data: Lokal (Browser)'}
-          </button>
-        </div>
-      </header>
-
       <div className="flex flex-1 min-w-0">
-        <aside className="hidden lg:block w-64 border-r border-slate-200 shrink-0 no-print">
-          <div className="sticky top-0 h-[calc(100vh-40px)]">{sidebarContent}</div>
+        <aside
+          className={`hidden lg:block border-r border-[#e2e7e2] bg-white shrink-0 transition-[width] duration-200 no-print ${
+            sidebarCollapsed ? 'w-[76px]' : 'w-64'
+          }`}
+        >
+          <div className="sticky top-0 h-screen">{renderSidebar(false)}</div>
         </aside>
 
         {mobileMenuOpen && (
@@ -289,14 +345,60 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             }}
           >
             <aside id="mobile-nav-drawer" className="w-72 max-w-[85vw] h-full shadow-2xl">
-              {sidebarContent}
+              {renderSidebar(true)}
             </aside>
           </div>
         )}
 
-        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
-          <div className="max-w-7xl mx-auto">{children}</div>
-        </main>
+        <div className="flex-1 min-w-0 flex flex-col">
+          <header className="sticky top-0 z-20 bg-white border-b border-[#e2e7e2] px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3 no-print">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                ref={mobileMenuBtnRef}
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-nav-drawer"
+                aria-label="Buka menu navigasi"
+                className="lg:hidden inline-flex items-center gap-1.5 px-3 min-h-[40px] rounded-lg bg-forest-950 text-white text-xs font-bold shrink-0"
+              >
+                <MenuIcon className="w-4 h-4" />
+                <span>Menu</span>
+              </button>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-slate-900 truncate">
+                  Wisata Alam Genilangit
+                </p>
+                <p className="text-[11px] text-slate-600 truncate hidden sm:block">
+                  Kecamatan Poncol, Kabupaten Magetan, Jawa Timur
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 shrink-0">
+              {clockText && (
+                <span className="hidden md:inline text-xs font-medium text-slate-700 tabular-nums">
+                  {clockText}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => openModal('access-sync')}
+                className={`px-3 min-h-[36px] rounded-lg text-xs font-bold border transition-colors ${
+                  mode === 'supabase'
+                    ? 'bg-emerald-50 text-forest-900 border-emerald-300 hover:bg-emerald-100'
+                    : 'bg-slate-50 text-slate-800 border-slate-300 hover:bg-slate-100'
+                }`}
+              >
+                {mode === 'supabase' ? 'Supabase Cloud' : 'Lokal (Browser)'}
+              </button>
+            </div>
+          </header>
+
+          <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+            <div className="max-w-7xl mx-auto">{children}</div>
+          </main>
+        </div>
       </div>
 
       <AllModals />

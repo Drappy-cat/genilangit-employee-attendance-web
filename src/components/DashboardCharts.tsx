@@ -1,10 +1,31 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
-import Chart from 'chart.js/auto';
+import React, { memo, useEffect, useRef } from 'react';
+import {
+  ArcElement,
+  BarController,
+  BarElement,
+  CategoryScale,
+  Chart,
+  DoughnutController,
+  Legend,
+  LinearScale,
+  Tooltip,
+} from 'chart.js';
 import type { Absensi, Jabatan, Jadwal, Petugas } from '@/types/hris';
 
-export function AttendanceChart({
+Chart.register(
+  BarController,
+  BarElement,
+  CategoryScale,
+  LinearScale,
+  DoughnutController,
+  ArcElement,
+  Tooltip,
+  Legend
+);
+
+export const AttendanceChart = memo(function AttendanceChart({
   absensi,
   jadwal,
 }: {
@@ -40,6 +61,7 @@ export function AttendanceChart({
             borderColor: ['#14532d', '#1e40af', '#9f1239', '#92400e'],
             borderWidth: 1,
             borderRadius: 6,
+            maxBarThickness: 48,
           },
         ],
       },
@@ -58,7 +80,7 @@ export function AttendanceChart({
           y: {
             beginAtZero: true,
             ticks: { stepSize: 1, color: '#334155', font: { size: 11 } },
-            grid: { color: '#e2e8f0' },
+            grid: { color: '#e2e7e2' },
           },
           x: {
             grid: { display: false },
@@ -85,7 +107,7 @@ export function AttendanceChart({
       />
     </div>
   );
-}
+});
 
 const DIVISION_COLORS = [
   '#0F381E',
@@ -98,7 +120,7 @@ const DIVISION_COLORS = [
   '#6D28D9',
 ];
 
-export function DivisionChart({
+export const DivisionChart = memo(function DivisionChart({
   jabatan,
   petugas,
 }: {
@@ -137,7 +159,7 @@ export function DivisionChart({
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: '62%',
+        cutout: '64%',
         plugins: {
           legend: {
             position: 'right',
@@ -174,4 +196,4 @@ export function DivisionChart({
       />
     </div>
   );
-}
+});

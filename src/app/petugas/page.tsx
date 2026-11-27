@@ -2,11 +2,21 @@
 
 import React, { useMemo, useState } from 'react';
 import { useHris } from '@/context/HrisContext';
+import { getInitials } from '@/lib/hris-logic';
 import { DataViewState, EmptyState } from '@/components/DataViewState';
 import { DownloadIcon, PlusIcon, PowerIcon, SearchIcon } from '@/components/Icons';
 
+const DIVISION_BADGE_TONES = [
+  'bg-emerald-100 text-emerald-900',
+  'bg-sky-100 text-sky-900',
+  'bg-slate-200 text-slate-900',
+  'bg-forest-100 text-forest-900',
+  'bg-indigo-100 text-indigo-900',
+  'bg-amber-100 text-amber-900',
+];
+
 export default function PetugasPage() {
-  const { db, openModal, togglePetugasStatus, exportCsv, showToast } = useHris();
+  const { db, lookups, openModal, togglePetugasStatus, exportCsv, showToast } = useHris();
   const [searchQuery, setSearchQuery] = useState('');
   const [filterJabatan, setFilterJabatan] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
@@ -26,6 +36,11 @@ export default function PetugasPage() {
     });
   }, [db.petugas, filterJabatan, filterStatus, searchQuery]);
 
+  const activeCount = useMemo(
+    () => db.petugas.filter((p) => p.status === 'Aktif').length,
+    [db.petugas]
+  );
+
   async function handleToggle(petugasId: number) {
     setBusyId(petugasId);
     try {
@@ -39,13 +54,13 @@ export default function PetugasPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[#e2e7e2]">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
             Manajemen Data Petugas
           </h1>
-          <p className="text-sm text-slate-600 mt-0.5">
-            Kelola data induk karyawan, kontak domisili, jabatan kerja, dan status keaktifan.
+          <p className="text-sm text-slate-600 mt-0.5 tabular-nums">
+            {activeCount} petugas aktif dari total {db.petugas.length} personel terdaftar di Wisata Alam Genilangit.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -70,7 +85,7 @@ export default function PetugasPage() {
 
       <DataViewState>
         <div className="space-y-4">
-          <div className="bg-white p-4 rounded-xl border border-slate-200 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
+          <div className="bg-white p-4 rounded-xl border border-[#e2e7e2] flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
             <div className="relative w-full md:w-80">
               <label htmlFor="search-petugas" className="sr-only">
                 Cari nama petugas, nomor HP, atau alamat
@@ -123,7 +138,7 @@ export default function PetugasPage() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
+          <div className="bg-white rounded-xl border border-[#e2e7e2] overflow-hidden">
             {filteredPetugas.length === 0 ? (
               <EmptyState
                 title="Tidak Ada Petugas yang Cocok"
@@ -153,22 +168,35 @@ export default function PetugasPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {filteredPetugas.map((p) => {
-                      const jab = db.jabatan.find((j) => j.id === p.jabatanId)?.nama ?? '-';
+                      const jab = lookups.jabatanById.get(p.jabatanId)?.nama ?? '-';
                       const isActive = p.status === 'Aktif';
+                      const avatarTone =
+                        DIVISION_BADGE_TONES[(p.jabatanId - 1) % DIVISION_BADGE_TONES.length];
                       return (
                         <tr key={p.id} className="hover:bg-slate-50 transition-colors">
-                          <td className="py-3.5 px-4 font-mono text-slate-600 font-bold">
+                          <td className="py-3.5 px-4 font-mono text-slate-600 font-bold tabular-nums">
                             {p.id}
                           </td>
                           <td className="py-3.5 px-4">
-                            <div className="font-bold text-slate-900">{p.nama}</div>
-                            <div className="text-xs text-slate-600 mt-0.5">
-                              {p.hp} | {p.alamat}
+                            <div className="flex items-center gap-3">
+                              <span
+                                className={`w-8 h-8 rounded-full font-bold text-[11px] flex items-center justify-center shrink-0 ${avatarTone}`}
+                              >
+                                {getInitials(p.nama)}
+                              </span>
+                              <div>
+                                <div className="font-bold text-slate-900">{p.nama}</div>
+                                <div className="text-xs text-slate-600 mt-0.5 tabular-nums">
+                                  {p.hp} | {p.alamat}
+                                </div>
+                              </div>
                             </div>
                           </td>
                           <td className="py-3.5 px-4 text-slate-700">{p.jk}</td>
                           <td className="py-3.5 px-4 font-semibold text-slate-900">{jab}</td>
-                          <td className="py-3.5 px-4 text-slate-700 font-mono">{p.tgl}</td>
+                          <td className="py-3.5 px-4 text-slate-700 font-mono tabular-nums">
+                            {p.tgl}
+                          </td>
                           <td className="py-3.5 px-4">
                             <span
                               className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-bold ${

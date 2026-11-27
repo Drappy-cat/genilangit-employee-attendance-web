@@ -1,6 +1,13 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { createDefaultDatabase } from '@/data/seed';
 import {
   buildCsvContent,
@@ -34,6 +41,7 @@ import type {
   Shift,
   StorageMode,
   ToastItem,
+  Tugas,
 } from '@/types/hris';
 
 export type ActiveModalType =
@@ -54,8 +62,18 @@ interface ConfirmState {
   onConfirm: () => Promise<void> | void;
 }
 
+export interface HrisLookups {
+  jabatanById: Map<number, Jabatan>;
+  shiftById: Map<number, Shift>;
+  tugasById: Map<number, Tugas>;
+  petugasById: Map<number, Petugas>;
+  jadwalById: Map<number, Jadwal>;
+  absensiByJadwalId: Map<number, Absensi>;
+}
+
 interface HrisContextValue {
   db: HrisDatabase;
+  lookups: HrisLookups;
   todayIso: string;
   mode: StorageMode;
   isLoading: boolean;
@@ -111,6 +129,17 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
   const [activeModal, setActiveModal] = useState<ActiveModalType>(null);
   const [preselectedJadwalId, setPreselectedJadwalId] = useState<number | null>(null);
   const [confirmDialog, setConfirmDialog] = useState<ConfirmState | null>(null);
+
+  const lookups = useMemo<HrisLookups>(() => {
+    return {
+      jabatanById: new Map(db.jabatan.map((j) => [j.id, j])),
+      shiftById: new Map(db.shift.map((s) => [s.id, s])),
+      tugasById: new Map(db.tugas.map((t) => [t.id, t])),
+      petugasById: new Map(db.petugas.map((p) => [p.id, p])),
+      jadwalById: new Map(db.jadwal.map((j) => [j.id, j])),
+      absensiByJadwalId: new Map(db.absensi.map((a) => [a.jadwalId, a])),
+    };
+  }, [db]);
 
   const showToast = useCallback((message: string, tone: ToastItem['tone'] = 'success') => {
     const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -209,7 +238,7 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
 
   const togglePetugasStatus = useCallback(
     async (petugasId: number) => {
-      const target = db.petugas.find((p) => p.id === petugasId);
+      const target = lookups.petugasById.get(petugasId);
       if (!target) return;
       const nextStatus = target.status === 'Aktif' ? 'Tidak Aktif' : 'Aktif';
       await updatePetugasStatusInStore(mode, petugasId, nextStatus);
@@ -221,7 +250,7 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
       }));
       showToast(`Status ${target.nama} diubah menjadi ${nextStatus}.`, 'success');
     },
-    [db.petugas, mode, persistLocal, showToast]
+    [lookups.petugasById, mode, persistLocal, showToast]
   );
 
   const addJabatan = useCallback(
@@ -389,45 +418,78 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
     });
   }, [mode, requestConfirm, showToast]);
 
-  return (
-    <HrisContext.Provider
-      value={{
-        db,
-        todayIso,
-        mode,
-        isLoading,
-        error,
-        isEmptyCloud,
-        toasts,
-        activeModal,
-        preselectedJadwalId,
-        confirmDialog,
-        showToast,
-        dismissToast,
-        openModal,
-        closeModal,
-        requestConfirm,
-        closeConfirm,
-        refreshData,
-        addPetugas,
-        togglePetugasStatus,
-        addJabatan,
-        addShift,
-        addJadwal,
-        deleteJadwal,
-        addAbsensi,
-        addPenugasan,
-        updatePenugasanStatus,
-        exportCsv,
-        exportAccessSyncJson,
-        importAccessJson,
-        seedCloudFromDefault,
-        resetSimulationData,
-      }}
-    >
-      {children}
-    </HrisContext.Provider>
+  const value = useMemo<HrisContextValue>(
+    () => ({
+      db,
+      lookups,
+      todayIso,
+      mode,
+      isLoading,
+      error,
+      isEmptyCloud,
+      toasts,
+      activeModal,
+      preselectedJadwalId,
+      confirmDialog,
+      showToast,
+      dismissToast,
+      openModal,
+      closeModal,
+      requestConfirm,
+      closeConfirm,
+      refreshData,
+      addPetugas,
+      togglePetugasStatus,
+      addJabatan,
+      addShift,
+      addJadwal,
+      deleteJadwal,
+      addAbsensi,
+      addPenugasan,
+      updatePenugasanStatus,
+      exportCsv,
+      exportAccessSyncJson,
+      importAccessJson,
+      seedCloudFromDefault,
+      resetSimulationData,
+    }),
+    [
+      db,
+      lookups,
+      todayIso,
+      mode,
+      isLoading,
+      error,
+      isEmptyCloud,
+      toasts,
+      activeModal,
+      preselectedJadwalId,
+      confirmDialog,
+      showToast,
+      dismissToast,
+      openModal,
+      closeModal,
+      requestConfirm,
+      closeConfirm,
+      refreshData,
+      addPetugas,
+      togglePetugasStatus,
+      addJabatan,
+      addShift,
+      addJadwal,
+      deleteJadwal,
+      addAbsensi,
+      addPenugasan,
+      updatePenugasanStatus,
+      exportCsv,
+      exportAccessSyncJson,
+      importAccessJson,
+      seedCloudFromDefault,
+      resetSimulationData,
+    ]
   );
+
+  return <HrisContext.Provider value={value}>{children}</HrisContext.Provider>;
 }
 
 export function useHris(): HrisContextValue {
