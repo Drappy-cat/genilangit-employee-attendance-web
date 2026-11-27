@@ -1,0 +1,510 @@
+﻿{
+    "source":  "GENILANGIT_HRIS.accdb",
+    "exportedAt":  "2026-11-27T15:50:29.0027532+07:00",
+    "data":  {
+                 "jabatan":  [
+                                 {
+                                     "id":  1,
+                                     "nama":  "Pemandu Wisata",
+                                     "deskripsi":  "Memandu dan memberikan informasi kepada pengunjung selama berwisata di area Genilangit"
+                                 },
+                                 {
+                                     "id":  2,
+                                     "nama":  "Kasir \u0026 Tiket",
+                                     "deskripsi":  "Mengelola penjualan tiket masuk dan transaksi keuangan harian wisata"
+                                 },
+                                 {
+                                     "id":  3,
+                                     "nama":  "Keamanan",
+                                     "deskripsi":  "Menjaga keamanan dan ketertiban seluruh area wisata Genilangit"
+                                 },
+                                 {
+                                     "id":  4,
+                                     "nama":  "Kebersihan",
+                                     "deskripsi":  "Menjaga kebersihan, kerapian, dan keindahan seluruh area wisata"
+                                 },
+                                 {
+                                     "id":  5,
+                                     "nama":  "Parkir",
+                                     "deskripsi":  "Mengelola area parkir kendaraan pengunjung dan membantu pengaturan lalu lintas"
+                                 },
+                                 {
+                                     "id":  6,
+                                     "nama":  "Administrasi",
+                                     "deskripsi":  "Mengelola administrasi, dokumentasi, dan koordinasi operasional wisata"
+                                 }
+                             ],
+                 "shift":  [
+                               {
+                                   "id":  1,
+                                   "nama":  "Shift Pagi",
+                                   "mulai":  "07:00",
+                                   "selesai":  "14:00"
+                               },
+                               {
+                                   "id":  2,
+                                   "nama":  "Shift Siang",
+                                   "mulai":  "14:00",
+                                   "selesai":  "21:00"
+                               },
+                               {
+                                   "id":  3,
+                                   "nama":  "Shift Full Day",
+                                   "mulai":  "08:00",
+                                   "selesai":  "17:00"
+                               }
+                           ],
+                 "tugas":  [
+                               {
+                                   "id":  1,
+                                   "nama":  "Pembuatan Laporan Bulanan",
+                                   "deskripsi":  "Menyusun laporan jumlah kunjungan wisatawan dan rekapitulasi operasional bulanan",
+                                   "prioritas":  "Tinggi"
+                               },
+                               {
+                                   "id":  2,
+                                   "nama":  "Perawatan Jalur Trekking",
+                                   "deskripsi":  "Membersihkan dan memperbaiki jalur trekking untuk kenyamanan pengunjung",
+                                   "prioritas":  "Sedang"
+                               },
+                               {
+                                   "id":  3,
+                                   "nama":  "Briefing Mingguan Petugas",
+                                   "deskripsi":  "Rapat koordinasi operasional mingguan seluruh petugas wisata Genilangit",
+                                   "prioritas":  "Tinggi"
+                               },
+                               {
+                                   "id":  4,
+                                   "nama":  "Pembaruan Papan Informasi",
+                                   "deskripsi":  "Memperbarui informasi tarif dan jam buka di papan informasi pengunjung",
+                                   "prioritas":  "Rendah"
+                               },
+                               {
+                                   "id":  5,
+                                   "nama":  "Inventaris Peralatan",
+                                   "deskripsi":  "Mendata dan memeriksa kondisi seluruh peralatan operasional wisata",
+                                   "prioritas":  "Sedang"
+                               }
+                           ],
+                 "petugas":  [
+                                 {
+                                     "id":  1,
+                                     "nama":  "Budi Santoso",
+                                     "jk":  "Laki-laki",
+                                     "jabatanId":  1,
+                                     "hp":  "0812-3456-7890",
+                                     "tgl":  "2023-03-01",
+                                     "alamat":  "Desa Takeran, Magetan",
+                                     "status":  "Aktif"
+                                 },
+                                 {
+                                     "id":  2,
+                                     "nama":  "Siti Rahayu",
+                                     "jk":  "Perempuan",
+                                     "jabatanId":  1,
+                                     "hp":  "0813-2345-6789",
+                                     "tgl":  "2023-04-15",
+                                     "alamat":  "Kelurahan Selosari, Magetan",
+                                     "status":  "Aktif"
+                                 },
+                                 {
+                                     "id":  3,
+                                     "nama":  "Ahmad Fauzi",
+                                     "jk":  "Laki-laki",
+                                     "jabatanId":  1,
+                                     "hp":  "0857-1234-5678",
+                                     "tgl":  "2023-06-10",
+                                     "alamat":  "Desa Genilangit, Poncol, Magetan",
+                                     "status":  "Aktif"
+                                 },
+                                 {
+                                     "id":  4,
+                                     "nama":  "Dewi Lestari",
+                                     "jk":  "Perempuan",
+                                     "jabatanId":  2,
+                                     "hp":  "0821-3456-7891",
+                                     "tgl":  "2023-01-01",
+                                     "alamat":  "Desa Sidorejo, Magetan",
+                                     "status":  "Aktif"
+                                 },
+                                 {
+                                     "id":  5,
+                                     "nama":  "Roni Haryanto",
+                                     "jk":  "Laki-laki",
+                                     "jabatanId":  2,
+                                     "hp":  "0856-7654-3210",
+                                     "tgl":  "2023-02-20",
+                                     "alamat":  "Kelurahan Magetan, Magetan",
+                                     "status":  "Aktif"
+                                 },
+                                 {
+                                     "id":  6,
+                                     "nama":  "Joko Widiyanto",
+                                     "jk":  "Laki-laki",
+                                     "jabatanId":  3,
+                                     "hp":  "0819-8765-4321",
+                                     "tgl":  "2023-01-05",
+                                     "alamat":  "Desa Poncol, Magetan",
+                                     "status":  "Aktif"
+                                 },
+                                 {
+                                     "id":  7,
+                                     "nama":  "Hendra Gunawan",
+                                     "jk":  "Laki-laki",
+                                     "jabatanId":  3,
+                                     "hp":  "0877-6543-2109",
+                                     "tgl":  "2023-03-12",
+                                     "alamat":  "Desa Umbulrejo, Magetan",
+                                     "status":  "Aktif"
+                                 },
+                                 {
+                                     "id":  8,
+                                     "nama":  "Sri Wahyuni",
+                                     "jk":  "Perempuan",
+                                     "jabatanId":  4,
+                                     "hp":  "0898-5432-1098",
+                                     "tgl":  "2023-02-01",
+                                     "alamat":  "Kelurahan Rejomulyo, Magetan",
+                                     "status":  "Aktif"
+                                 },
+                                 {
+                                     "id":  9,
+                                     "nama":  "Eko Prasetyo",
+                                     "jk":  "Laki-laki",
+                                     "jabatanId":  4,
+                                     "hp":  "0831-4321-0987",
+                                     "tgl":  "2023-04-08",
+                                     "alamat":  "Desa Tawanganom, Magetan",
+                                     "status":  "Aktif"
+                                 },
+                                 {
+                                     "id":  10,
+                                     "nama":  "Yuni Astuti",
+                                     "jk":  "Perempuan",
+                                     "jabatanId":  4,
+                                     "hp":  "0852-3210-9876",
+                                     "tgl":  "2023-05-14",
+                                     "alamat":  "Kelurahan Tambran, Magetan",
+                                     "status":  "Aktif"
+                                 },
+                                 {
+                                     "id":  11,
+                                     "nama":  "Dian Permatasari",
+                                     "jk":  "Perempuan",
+                                     "jabatanId":  5,
+                                     "hp":  "0864-2109-8765",
+                                     "tgl":  "2023-03-01",
+                                     "alamat":  "Desa Cepoko, Magetan",
+                                     "status":  "Aktif"
+                                 },
+                                 {
+                                     "id":  12,
+                                     "nama":  "Cahyo Nugroho",
+                                     "jk":  "Laki-laki",
+                                     "jabatanId":  6,
+                                     "hp":  "0875-1098-7654",
+                                     "tgl":  "2023-01-15",
+                                     "alamat":  "Kelurahan Magetan, Magetan",
+                                     "status":  "Aktif"
+                                 }
+                             ],
+                 "jadwal":  [
+                                {
+                                    "id":  1,
+                                    "petugasId":  1,
+                                    "shiftId":  1,
+                                    "tanggal":  "2026-11-10",
+                                    "ket":  "Jadwal rutin"
+                                },
+                                {
+                                    "id":  2,
+                                    "petugasId":  2,
+                                    "shiftId":  1,
+                                    "tanggal":  "2026-11-10",
+                                    "ket":  "Jadwal rutin"
+                                },
+                                {
+                                    "id":  3,
+                                    "petugasId":  4,
+                                    "shiftId":  3,
+                                    "tanggal":  "2026-11-10",
+                                    "ket":  "Shift kasir"
+                                },
+                                {
+                                    "id":  4,
+                                    "petugasId":  6,
+                                    "shiftId":  1,
+                                    "tanggal":  "2026-11-10",
+                                    "ket":  "Jaga keamanan pagi"
+                                },
+                                {
+                                    "id":  5,
+                                    "petugasId":  8,
+                                    "shiftId":  3,
+                                    "tanggal":  "2026-11-10",
+                                    "ket":  "Kebersihan area utama"
+                                },
+                                {
+                                    "id":  6,
+                                    "petugasId":  11,
+                                    "shiftId":  3,
+                                    "tanggal":  "2026-11-10",
+                                    "ket":  "Jaga parkir"
+                                },
+                                {
+                                    "id":  7,
+                                    "petugasId":  1,
+                                    "shiftId":  1,
+                                    "tanggal":  "2026-11-09",
+                                    "ket":  "Jadwal rutin"
+                                },
+                                {
+                                    "id":  8,
+                                    "petugasId":  3,
+                                    "shiftId":  2,
+                                    "tanggal":  "2026-11-09",
+                                    "ket":  "Shift siang pemandu"
+                                },
+                                {
+                                    "id":  9,
+                                    "petugasId":  5,
+                                    "shiftId":  3,
+                                    "tanggal":  "2026-11-09",
+                                    "ket":  "Shift kasir"
+                                },
+                                {
+                                    "id":  10,
+                                    "petugasId":  7,
+                                    "shiftId":  2,
+                                    "tanggal":  "2026-11-09",
+                                    "ket":  "Keamanan siang"
+                                },
+                                {
+                                    "id":  11,
+                                    "petugasId":  9,
+                                    "shiftId":  1,
+                                    "tanggal":  "2026-11-09",
+                                    "ket":  "Kebersihan pagi"
+                                },
+                                {
+                                    "id":  12,
+                                    "petugasId":  2,
+                                    "shiftId":  1,
+                                    "tanggal":  "2026-11-08",
+                                    "ket":  "Jadwal rutin"
+                                },
+                                {
+                                    "id":  13,
+                                    "petugasId":  4,
+                                    "shiftId":  3,
+                                    "tanggal":  "2026-11-08",
+                                    "ket":  "Kasir"
+                                },
+                                {
+                                    "id":  14,
+                                    "petugasId":  6,
+                                    "shiftId":  2,
+                                    "tanggal":  "2026-11-08",
+                                    "ket":  "Keamanan sore"
+                                },
+                                {
+                                    "id":  15,
+                                    "petugasId":  10,
+                                    "shiftId":  1,
+                                    "tanggal":  "2026-11-08",
+                                    "ket":  "Kebersihan"
+                                },
+                                {
+                                    "id":  16,
+                                    "petugasId":  1,
+                                    "shiftId":  1,
+                                    "tanggal":  "2026-11-07",
+                                    "ket":  "Jadwal rutin"
+                                },
+                                {
+                                    "id":  17,
+                                    "petugasId":  3,
+                                    "shiftId":  1,
+                                    "tanggal":  "2026-11-07",
+                                    "ket":  "Pemandu wisata"
+                                },
+                                {
+                                    "id":  18,
+                                    "petugasId":  1,
+                                    "shiftId":  1,
+                                    "tanggal":  "2026-11-11",
+                                    "ket":  "Jadwal besok"
+                                },
+                                {
+                                    "id":  19,
+                                    "petugasId":  2,
+                                    "shiftId":  2,
+                                    "tanggal":  "2026-11-11",
+                                    "ket":  "Shift siang"
+                                },
+                                {
+                                    "id":  20,
+                                    "petugasId":  12,
+                                    "shiftId":  3,
+                                    "tanggal":  "2026-11-11",
+                                    "ket":  "Administrasi"
+                                }
+                            ],
+                 "absensi":  [
+                                 {
+                                     "id":  1,
+                                     "jadwalId":  7,
+                                     "masuk":  "07:00",
+                                     "keluar":  "14:10",
+                                     "status":  "Hadir",
+                                     "ket":  ""
+                                 },
+                                 {
+                                     "id":  2,
+                                     "jadwalId":  8,
+                                     "masuk":  "07:05",
+                                     "keluar":  "14:15",
+                                     "status":  "Hadir",
+                                     "ket":  ""
+                                 },
+                                 {
+                                     "id":  3,
+                                     "jadwalId":  9,
+                                     "masuk":  "07:10",
+                                     "keluar":  "14:10",
+                                     "status":  "Hadir",
+                                     "ket":  ""
+                                 },
+                                 {
+                                     "id":  4,
+                                     "jadwalId":  10,
+                                     "masuk":  "",
+                                     "keluar":  "",
+                                     "status":  "Izin",
+                                     "ket":  "Keperluan keluarga"
+                                 },
+                                 {
+                                     "id":  5,
+                                     "jadwalId":  11,
+                                     "masuk":  "",
+                                     "keluar":  "",
+                                     "status":  "Sakit",
+                                     "ket":  "Sakit demam, ada surat dokter"
+                                 },
+                                 {
+                                     "id":  6,
+                                     "jadwalId":  12,
+                                     "masuk":  "07:05",
+                                     "keluar":  "14:10",
+                                     "status":  "Hadir",
+                                     "ket":  ""
+                                 },
+                                 {
+                                     "id":  7,
+                                     "jadwalId":  13,
+                                     "masuk":  "07:05",
+                                     "keluar":  "14:10",
+                                     "status":  "Hadir",
+                                     "ket":  ""
+                                 },
+                                 {
+                                     "id":  8,
+                                     "jadwalId":  14,
+                                     "masuk":  "07:05",
+                                     "keluar":  "14:10",
+                                     "status":  "Hadir",
+                                     "ket":  ""
+                                 },
+                                 {
+                                     "id":  9,
+                                     "jadwalId":  15,
+                                     "masuk":  "07:05",
+                                     "keluar":  "14:10",
+                                     "status":  "Hadir",
+                                     "ket":  ""
+                                 }
+                             ],
+                 "penugasan":  [
+                                   {
+                                       "id":  1,
+                                       "petugasId":  12,
+                                       "tugasId":  1,
+                                       "tanggal":  "2026-11-05",
+                                       "status":  "Selesai",
+                                       "ket":  "Laporan telah diserahkan ke manajemen"
+                                   },
+                                   {
+                                       "id":  2,
+                                       "petugasId":  1,
+                                       "tugasId":  2,
+                                       "tanggal":  "2026-11-07",
+                                       "status":  "Selesai",
+                                       "ket":  "Jalur trekking sudah diperbaiki"
+                                   },
+                                   {
+                                       "id":  3,
+                                       "petugasId":  12,
+                                       "tugasId":  3,
+                                       "tanggal":  "2026-11-03",
+                                       "status":  "Selesai",
+                                       "ket":  "Briefing dilaksanakan, 10 petugas hadir"
+                                   },
+                                   {
+                                       "id":  4,
+                                       "petugasId":  8,
+                                       "tugasId":  4,
+                                       "tanggal":  "2026-11-08",
+                                       "status":  "Sedang Dikerjakan",
+                                       "ket":  "Papan sedang diperbarui"
+                                   },
+                                   {
+                                       "id":  5,
+                                       "petugasId":  9,
+                                       "tugasId":  5,
+                                       "tanggal":  "2026-11-09",
+                                       "status":  "Sedang Dikerjakan",
+                                       "ket":  "Inventaris sebagian sudah dicek"
+                                   },
+                                   {
+                                       "id":  6,
+                                       "petugasId":  12,
+                                       "tugasId":  1,
+                                       "tanggal":  "2026-11-10",
+                                       "status":  "Belum Dikerjakan",
+                                       "ket":  "Laporan bulan ini belum dimulai"
+                                   },
+                                   {
+                                       "id":  7,
+                                       "petugasId":  3,
+                                       "tugasId":  2,
+                                       "tanggal":  "2026-11-11",
+                                       "status":  "Belum Dikerjakan",
+                                       "ket":  "Cek jalur sisi barat"
+                                   },
+                                   {
+                                       "id":  8,
+                                       "petugasId":  1,
+                                       "tugasId":  3,
+                                       "tanggal":  "2026-11-13",
+                                       "status":  "Belum Dikerjakan",
+                                       "ket":  "Briefing jadwal minggu depan"
+                                   },
+                                   {
+                                       "id":  9,
+                                       "petugasId":  10,
+                                       "tugasId":  4,
+                                       "tanggal":  "2026-11-10",
+                                       "status":  "Belum Dikerjakan",
+                                       "ket":  ""
+                                   },
+                                   {
+                                       "id":  10,
+                                       "petugasId":  12,
+                                       "tugasId":  5,
+                                       "tanggal":  "2026-11-12",
+                                       "status":  "Belum Dikerjakan",
+                                       "ket":  "Inventaris peralatan kebersihan"
+                                   }
+                               ]
+             }
+}

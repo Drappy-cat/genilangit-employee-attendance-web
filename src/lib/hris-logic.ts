@@ -1,0 +1,236 @@
+import type { Absensi, HrisDatabase, Jadwal, Shift } from '@/types/hris';
+
+/**
+ * Formats a date relative to today (in local timezone) as YYYY-MM-DD.
+ */
+export function getRelativeDateStr(offsetDays = 0, baseDate = new Date()): string {
+  const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate());
+  d.setDate(d.getDate() + offsetDays);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export function formatTimeShort(timeValue: string | null | undefined): string {
+  if (!timeValue) return '';
+  return timeValue.slice(0, 5);
+}
+
+/**
+ * Enforces the Microsoft Access composite unique constraint on tbl_Jadwal:
+ * one staff member cannot hold two shifts on the same date and shift ID.
+ */
+export function hasScheduleConflict(
+  jadwalList: Jadwal[],
+  petugasId: number,
+  tanggal: string,
+  shiftId: number
+): boolean {
+  return jadwalList.some(
+    (j) => j.petugasId === petugasId && j.tanggal === tanggal && j.shiftId === shiftId
+  );
+}
+
+/**
+ * Enforces the One-to-One attendance constraint (tbl_Jadwal -> tbl_Absensi).
+ */
+export function hasAttendanceForSchedule(absensiList: Absensi[], jadwalId: number): boolean {
+  return absensiList.some((a) => a.jadwalId === jadwalId);
+}
+
+export function evaluateAttendancePunctuality(
+  absensi: Absensi,
+  shift: Shift | undefined
+): 'Tepat Waktu' | 'Terlambat' | '-' {
+  if (absensi.status !== 'Hadir' || !absensi.masuk || !shift) {
+    return '-';
+  }
+  const masuk = formatTimeShort(absensi.masuk);
+  const mulai = formatTimeShort(shift.mulai);
+  return masuk > mulai ? 'Terlambat' : 'Tepat Waktu';
+}
+
+export function getUnverifiedSchedules(
+  jadwalList: Jadwal[],
+  absensiList: Absensi[],
+  todayIso: string
+): Jadwal[] {
+  const recordedJadwalIds = new Set(absensiList.map((a) => a.jadwalId));
+  return jadwalList.filter((j) => j.tanggal < todayIso && !recordedJadwalIds.has(j.id));
+}
+
+export function getAvailableSchedulesForAttendance(
+  jadwalList: Jadwal[],
+  absensiList: Absensi[]
+): Jadwal[] {
+  const recordedJadwalIds = new Set(absensiList.map((a) => a.jadwalId));
+  return jadwalList.filter((j) => !recordedJadwalIds.has(j.id));
+}
+
+/**
+ * Neutralizes spreadsheet formula injection (=, +, -, @, tab, CR) before wrapping in CSV quotes.
+ */
+function escapeCsvCell(raw: string | number | null | undefined): string {
+  const str = String(raw ?? '');
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${safe.replaceAll('"', '""')}"`;
+}
+
+export function buildCsvContent(
+  db: HrisDatabase,
+  type: 'petugas' | 'jadwal' | 'absensi'
+): { content: string; fileName: string } {
+  const dateTag = getRelativeDateStr(0);
+  const fileName = `Genilangit_HRIS_${type}_${dateTag}.csv`;
+  const lines: string[] = [];
+
+  if (type === 'petugas') {
+    lines.push('ID,Nama Petugas,Jenis Kelamin,No HP,Jabatan,Alamat,Tanggal Bergabung,Status');
+    for (const p of db.petugas) {
+      const jab = db.jabatan.find((j) => j.id === p.jabatanId)?.nama ?? '';
+      lines.push(
+        [p.id, p.nama, p.jk, p.hp, jab, p.alamat, p.tgl, p.status].map(escapeCsvCell).join(',')
+      );
+    }
+  } else if (type === 'jadwal') {
+    lines.push('ID,Tanggal,Nama Petugas,Shift,Jam Mulai,Jam Selesai,Keterangan');
+    for (const j of db.jadwal) {
+      const pet = db.petugas.find((p) => p.id === j.petugasId)?.nama ?? '';
+      const shf = db.shift.find((s) => s.id === j.shiftId);
+      lines.push(
+        [j.id, j.tanggal, pet, shf?.nama ?? '', shf?.mulai ?? '', shf?.selesai ?? '', j.ket]
+          .map(escapeCsvCell)
+          .join(',')
+      );
+    }
+  } else {
+    lines.push('ID Absensi,ID Jadwal,Tanggal,Nama Petugas,Shift,Jam Masuk,Jam Keluar,Status,Keterangan');
+    for (const a of db.absensi) {
+      const jad = db.jadwal.find((j) => j.id === a.jadwalId);
+      const pet = db.petugas.find((p) => p.id === jad?.petugasId)?.nama ?? '';
+      const shf = db.shift.find((s) => s.id === jad?.shiftId)?.nama ?? '';
+      lines.push(
+        [a.id, a.jadwalId, jad?.tanggal ?? '', pet, shf, a.masuk, a.keluar, a.status, a.ket]
+          .map(escapeCsvCell)
+          .join(',')
+      );
+    }
+  }
+
+  return { content: '\uFEFF' + lines.join('\n'), fileName };
+}
+
+/**
+ * Parses either normalized web JSON or raw GENILANGIT_HRIS.accdb OLEDB JSON dumps.
+ */
+export function parseImportedAccessJson(rawText: string): HrisDatabase {
+  const parsed = JSON.parse(rawText) as Record<string, unknown>;
+  const root = (
+    parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed
+  ) as Record<string, unknown>;
+
+  if (Array.isArray(root.tbl_Jabatan) && Array.isArray(root.tbl_Petugas)) {
+    const asArr = (key: string) =>
+      Array.isArray(root[key]) ? (root[key] as Record<string, unknown>[]) : [];
+
+    return {
+      jabatan: asArr('tbl_Jabatan').map((r) => ({
+        id: Number(r.ID_Jabatan),
+        nama: String(r.Nama_Jabatan ?? ''),
+        deskripsi: String(r.Deskripsi_Jabatan ?? ''),
+      })),
+      shift: asArr('tbl_Shift').map((r) => ({
+        id: Number(r.ID_Shift),
+        nama: String(r.Nama_Shift ?? ''),
+        mulai: extractTimeFromAccessString(r.Jam_Mulai),
+        selesai: extractTimeFromAccessString(r.Jam_Selesai),
+      })),
+      tugas: asArr('tbl_Tugas').map((r) => ({
+        id: Number(r.ID_Tugas),
+        nama: String(r.Nama_Tugas ?? ''),
+        deskripsi: String(r.Deskripsi_Tugas ?? ''),
+        prioritas: normalizePrioritas(r.Prioritas),
+      })),
+      petugas: asArr('tbl_Petugas').map((r) => ({
+        id: Number(r.ID_Petugas),
+        nama: String(r.Nama_Petugas ?? ''),
+        jk: r.Jenis_Kelamin === 'Perempuan' ? 'Perempuan' : 'Laki-laki',
+        jabatanId: Number(r.ID_Jabatan),
+        hp: String(r.No_HP ?? '-'),
+        tgl: extractDateFromAccessString(r.Tanggal_Bergabung),
+        alamat: String(r.Alamat ?? '-'),
+        status: r.Status_Petugas === 'Tidak Aktif' ? 'Tidak Aktif' : 'Aktif',
+      })),
+      jadwal: asArr('tbl_Jadwal').map((r) => ({
+        id: Number(r.ID_Jadwal),
+        petugasId: Number(r.ID_Petugas),
+        shiftId: Number(r.ID_Shift),
+        tanggal: extractDateFromAccessString(r.Tanggal_Kerja),
+        ket: String(r.Keterangan ?? ''),
+      })),
+      absensi: asArr('tbl_Absensi').map((r) => ({
+        id: Number(r.ID_Absensi),
+        jadwalId: Number(r.ID_Jadwal),
+        masuk: extractTimeFromAccessString(r.Jam_Masuk),
+        keluar: extractTimeFromAccessString(r.Jam_Keluar),
+        status: normalizeAbsensiStatus(r.Status_Absensi),
+        ket: String(r.Keterangan ?? ''),
+      })),
+      penugasan: asArr('tbl_Penugasan').map((r) => ({
+        id: Number(r.ID_Penugasan),
+        petugasId: Number(r.ID_Petugas),
+        tugasId: Number(r.ID_Tugas),
+        tanggal: extractDateFromAccessString(r.Tanggal_Penugasan),
+        status: normalizePenugasanStatus(r.Status_Pengerjaan),
+        ket: String(r.Keterangan ?? ''),
+      })),
+    };
+  }
+
+  const requiredKeys: (keyof HrisDatabase)[] = [
+    'jabatan',
+    'shift',
+    'petugas',
+    'tugas',
+    'jadwal',
+    'absensi',
+    'penugasan',
+  ];
+  for (const key of requiredKeys) {
+    if (!Array.isArray(root[key])) {
+      throw new Error(`Struktur JSON tidak valid: tabel '${key}' tidak ditemukan.`);
+    }
+  }
+  return root as unknown as HrisDatabase;
+}
+
+function extractDateFromAccessString(val: unknown): string {
+  if (!val) return '';
+  const str = String(val);
+  return str.slice(0, 10);
+}
+
+function extractTimeFromAccessString(val: unknown): string {
+  if (!val) return '';
+  const str = String(val);
+  const match = str.match(/(\d{2}:\d{2})/);
+  return match ? match[1] : '';
+}
+
+function normalizePrioritas(val: unknown): 'Tinggi' | 'Sedang' | 'Rendah' {
+  if (val === 'Tinggi' || val === 'Rendah') return val;
+  return 'Sedang';
+}
+
+function normalizeAbsensiStatus(val: unknown): 'Hadir' | 'Izin' | 'Sakit' {
+  if (val === 'Izin' || val === 'Sakit') return val;
+  return 'Hadir';
+}
+
+function normalizePenugasanStatus(
+  val: unknown
+): 'Belum Dikerjakan' | 'Sedang Dikerjakan' | 'Selesai' {
+  if (val === 'Sedang Dikerjakan' || val === 'Selesai') return val;
+  return 'Belum Dikerjakan';
+}

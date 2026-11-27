@@ -1,0 +1,84 @@
+'use client';
+
+import React, { useEffect, useId, useState } from 'react';
+import { useHris } from '@/context/HrisContext';
+
+export function ConfirmDialog() {
+  const { confirmDialog, closeConfirm, showToast } = useHris();
+  const [submitting, setSubmitting] = useState(false);
+  const titleId = useId();
+  const descId = useId();
+
+  useEffect(() => {
+    if (!confirmDialog) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) {
+        closeConfirm();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [confirmDialog, closeConfirm, submitting]);
+
+  if (!confirmDialog) return null;
+
+  async function handleConfirm() {
+    if (!confirmDialog) return;
+    setSubmitting(true);
+    try {
+      await confirmDialog.onConfirm();
+      closeConfirm();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Operasi gagal dijalankan.';
+      showToast(msg, 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4 no-print"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget && !submitting) closeConfirm();
+      }}
+    >
+      <div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={descId}
+        className="bg-white rounded-xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4"
+      >
+        <h2 id={titleId} className="text-base font-bold text-slate-900">
+          {confirmDialog.title}
+        </h2>
+        <p id={descId} className="text-sm text-slate-600 leading-relaxed">
+          {confirmDialog.message}
+        </p>
+        <div className="pt-2 flex flex-wrap justify-end gap-2 border-t border-slate-100">
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={closeConfirm}
+            className="px-4 min-h-[44px] rounded-lg bg-slate-100 text-slate-800 text-xs font-bold hover:bg-slate-200 transition-colors"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => void handleConfirm()}
+            className={`px-4 min-h-[44px] rounded-lg text-white text-xs font-bold transition-colors ${
+              confirmDialog.destructive
+                ? 'bg-rose-700 hover:bg-rose-800'
+                : 'bg-forest-700 hover:bg-forest-800'
+            }`}
+          >
+            {submitting ? 'Memproses...' : confirmDialog.confirmLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

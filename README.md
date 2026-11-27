@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GENILANGIT HRIS Web Application
 
-## Getting Started
+Aplikasi web HRIS (Human Resource Information System) untuk **Wisata Alam Genilangit, Kec. Poncol, Kab. Magetan, Jawa Timur**, dikonversi ke **Next.js (App Router) + React + TypeScript + Tailwind CSS** dengan dukungan **Supabase PostgreSQL** dan jembatan sinkronisasi **Microsoft Access (`GENILANGIT_HRIS.accdb`)**, siap deploy ke **Vercel**.
 
-First, run the development server:
+## Fitur Utama
+
+1. **Dashboard Eksekutif SDM (`/`)**: 5 kartu KPI live, grafik Chart.js (status kehadiran & distribusi divisi), jadwal kerja hari ini dengan aksi cepat catat absen, dan daftar tugas mendesak.
+2. **Manajemen Data Petugas (`/petugas`)**: Pencarian nama/HP/alamat, filter divisi & status, tambah petugas baru, ubah status aktif/nonaktif, ekspor CSV.
+3. **Master Jabatan & Shift (`/jabatan-shift`)**: Kelola daftar jabatan dan shift kerja operasional.
+4. **Jadwal Kerja (`/jadwal`)**: Filter tanggal, validasi anti-jadwal bentrok (*composite unique*), hapus jadwal dengan konfirmasi, ekspor CSV.
+5. **Absensi & Kehadiran (`/absensi`)**: Deteksi otomatis jadwal lampau yang perlu diverifikasi, evaluasi ketepatan waktu (*Tepat Waktu* vs *Terlambat*), relasi *One-to-One* per jadwal.
+6. **Distribusi Penugasan (`/penugasan`)**: Filter status pengerjaan dan transisi status tugas lapangan (*Belum Dikerjakan* -> *Sedang Dikerjakan* -> *Selesai*).
+7. **Pusat Laporan (`/laporan`)**: 4 format laporan resmi ber-kop Wisata Alam Genilangit siap cetak / ekspor PDF.
+8. **Panduan & Jembatan Microsoft Access (`/panduan`)**: Impor/ekspor snapshot JSON serta skrip sinkronisasi `scripts/sync_access.ps1` untuk menghubungkan `GENILANGIT_HRIS.accdb` di Windows.
+
+## Menjalankan Secara Lokal
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Tanpa konfigurasi `.env.local`, aplikasi berjalan menggunakan penyimpanan lokal browser (`LocalStorage`) yang telah terisi data simulasi dari `GENILANGIT_HRIS.accdb`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Menghubungkan ke Supabase & Deploy ke Vercel
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Buat project baru di [supabase.com](https://supabase.com).
+2. Jalankan SQL pada `supabase/schema.sql`, lalu jalankan `supabase/seed.sql` melalui **SQL Editor** Supabase.
+3. Salin `.env.example` menjadi `.env.local` lalu isi `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+4. Deploy folder `genilangit-hris-web` ke [vercel.com](https://vercel.com) dengan menambahkan dua environment variable tersebut.
 
-## Learn More
+## Sinkronisasi dengan `GENILANGIT_HRIS.accdb` (Windows)
 
-To learn more about Next.js, take a look at the following resources:
+```powershell
+# Ekspor seluruh tabel Access menjadi JSON untuk diunggah ke web
+.\scripts\sync_access.ps1 -Action ExportJson
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+# Kirim langsung data dari file Access ke Supabase
+.\scripts\sync_access.ps1 -Action PushToSupabase -SupabaseUrl "https://xxx.supabase.co" -SupabaseKey "YOUR_KEY"
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+# Impor perubahan JSON dari web kembali ke GENILANGIT_HRIS.accdb
+.\scripts\sync_access.ps1 -Action ImportJsonToAccess
+```
