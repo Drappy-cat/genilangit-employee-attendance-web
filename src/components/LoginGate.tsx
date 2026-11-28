@@ -11,6 +11,7 @@ import {
   CheckIcon,
   GenilangitPineMark,
   MoonIcon,
+  RefreshIcon,
   SearchIcon,
   SunIcon,
   WarningIcon,
@@ -21,7 +22,7 @@ const EMPLOYEE_ALLOWED_PATHS = new Set(['/absensi', '/jadwal', '/penugasan']);
 export function LoginGate() {
   const router = useRouter();
   const pathname = usePathname();
-  const { lookups, showToast } = useHris();
+  const { lookups, showToast, error: dbError, refreshData } = useHris();
   const { loginAsEmployee, loginAsAdmin } = useAuth();
   const { theme, toggleTheme } = useTheme();
 
@@ -154,6 +155,26 @@ export function LoginGate() {
                 Admin SDM
               </button>
             </div>
+
+            {dbError && (
+              <div
+                role="alert"
+                className="bg-rose-50 dark:bg-[#3B0D18] border border-rose-300 dark:border-rose-700 text-rose-900 dark:text-[#FECDD3] px-3.5 py-3 rounded-lg text-xs space-y-2.5"
+              >
+                <div className="flex items-start gap-2 font-semibold">
+                  <WarningIcon className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{dbError}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void refreshData()}
+                  className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-bold transition-colors"
+                >
+                  <RefreshIcon className="w-4 h-4" />
+                  <span>Muat Ulang Data</span>
+                </button>
+              </div>
+            )}
 
             {errorMsg && (
               <div

@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildCsvContent,
+  buildWeekDateRange,
   computeShiftDurationLabel,
   evaluateAttendancePunctuality,
+  executeCopyScheduleBatch,
   extractPhonePin4,
   formatCurrentTimeWib,
   formatPosKeterangan,
@@ -15,7 +17,9 @@ import {
   isDateInRange,
   parseImportedAccessJson,
   planCopySchedules,
+  resolveEffectiveSubmitTime,
   resolveEmployeeAttendanceState,
+  shouldInvalidateEmployeeSession,
   verifyEmployeeCredentials,
 } from '../src/lib/hris-logic.ts';
 
@@ -254,4 +258,58 @@ test('formatPosKeterangan, isDateInRange, and formatCurrentTimeWib work as expec
   assert.equal(isDateInRange('2026-11-27', '', ''), true);
   assert.match(formatCurrentTimeWib(new Date('2026-11-27T10:05:00Z')), /^\d{2}:\d{2}$/);
   assert.equal(formatCurrentTimeWib(new Date('2026-11-27T10:05:00Z')), '17:05');
+});
+
+test('shouldInvalidateEmployeeSession preserves session on DB error and clears missing/inactive staff', () => {
+  const active = [
+    { id: 1, nama: 'Budi', jk: 'Laki-laki', jabatanId: 1, hp: '0812-0000-1111', tgl: '2023-01-01', alamat: '-', status: 'Aktif' },
+    { id: 2, nama: 'Lama', jk: 'Laki-laki', jabatanId: 1, hp: '-', tgl: '2023-01-01', alamat: '-', status: 'Tidak Aktif' },
+  ];
+
+  // Must NOT wipe session when DB load fails (db.petugas is empty due to network error)
+  assert.equal(shouldInvalidateEmployeeSession({ role: 'karyawan', petugasId: 1 }, [], true, 'Gagal memuat Supabase'), false);
+  assert.equal(shouldInvalidateEmployeeSession({ role: 'karyawan', petugasId: 1 }, active, false, null), false);
+  assert.equal(shouldInvalidateEmployeeSession({ role: 'karyawan', petugasId: 1 }, active, true, null), false);
+  assert.equal(shouldInvalidateEmployeeSession({ role: 'karyawan', petugasId: 2 }, active, true, null), true);
+  assert.equal(shouldInvalidateEmployeeSession({ role: 'karyawan', petugasId: 99 }, active, true, null), true);
+  assert.equal(shouldInvalidateEmployeeSession({ role: 'admin' }, [], true, null), false);
+});
+
+test('resolveEffectiveSubmitTime uses live time unless user manually edited input', () => {
+  assert.equal(resolveEffectiveSubmitTime('07:05', false, '14:15'), '14:15');
+  assert.equal(resolveEffectiveSubmitTime('', false, '14:15'), '14:15');
+  assert.equal(resolveEffectiveSubmitTime('14:00', true, '14:15'), '14:00');
+  assert.equal(resolveEffectiveSubmitTime('', true, '14:15'), '14:15');
+});
+
+test('executeCopyScheduleBatch returns partial created rows if a subsequent persist throws', async () => {
+  const drafts = [
+    { petugasId: 1, shiftId: 1, tanggal: '2026-11-28', ket: 'Pagi' },
+    { petugasId: 2, shiftId: 2, tanggal: '2026-11-28', ket: 'Siang' },
+  ];
+  let count = 0;
+  const result = await executeCopyScheduleBatch(drafts, async (draft) => {
+    count++;
+    if (count === 2) {
+      throw new Error('Network error on row 2');
+    }
+    return { id: 100 + count, ...draft };
+  });
+
+  assert.equal(result.created.length, 1);
+  assert.equal(result.created[0].id, 101);
+  assert.ok(result.error instanceof Error);
+});
+
+test('buildWeekDateRange generates 7 consecutive ISO dates cleanly', () => {
+  assert.deepEqual(buildWeekDateRange('2026-11-28', 7), [
+    '2026-11-28',
+    '2026-11-29',
+    '2026-11-30',
+    '2026-12-01',
+    '2026-12-02',
+    '2026-12-03',
+    '2026-12-04',
+  ]);
+  assert.deepEqual(buildWeekDateRange(''), []);
 });

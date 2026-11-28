@@ -1,5 +1,6 @@
 import type {
   Absensi,
+  AuthSession,
   EmployeeAttendanceState,
   HrisDatabase,
   Jadwal,
@@ -421,4 +422,52 @@ export function isDateInRange(
   if (fromDate && dateStr < fromDate) return false;
   if (toDate && dateStr > toDate) return false;
   return true;
+}
+
+export function shouldInvalidateEmployeeSession(
+  session: AuthSession | null,
+  petugasList: Petugas[],
+  isDbReady: boolean,
+  dbError: string | null
+): boolean {
+  if (!isDbReady || dbError || session?.role !== 'karyawan') {
+    return false;
+  }
+  const found = petugasList.find((p) => p.id === session.petugasId);
+  return !found || found.status !== 'Aktif';
+}
+
+export function resolveEffectiveSubmitTime(
+  editedValue: string,
+  hasUserEdited: boolean,
+  nowWib: string
+): string {
+  if (hasUserEdited && editedValue.trim()) {
+    return editedValue.trim();
+  }
+  return nowWib;
+}
+
+export async function executeCopyScheduleBatch(
+  drafts: Omit<Jadwal, 'id'>[],
+  persistOne: (draft: Omit<Jadwal, 'id'>) => Promise<Jadwal>
+): Promise<{ created: Jadwal[]; error: unknown | null }> {
+  const created: Jadwal[] = [];
+  for (const draft of drafts) {
+    try {
+      const saved = await persistOne(draft);
+      created.push(saved);
+    } catch (err) {
+      return { created, error: err };
+    }
+  }
+  return { created, error: null };
+}
+
+export function buildWeekDateRange(startIso: string, days = 7): string[] {
+  if (!startIso) return [];
+  const [y, m, d] = startIso.split('-').map(Number);
+  if (!y || !m || !d) return [];
+  const base = new Date(y, m - 1, d);
+  return Array.from({ length: days }, (_, idx) => getRelativeDateStr(idx, base));
 }

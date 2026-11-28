@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { useHris } from '@/context/HrisContext';
-import { getRelativeDateStr } from '@/lib/hris-logic';
+import { buildWeekDateRange, getRelativeDateStr } from '@/lib/hris-logic';
 import { DataViewState, EmptyState } from '@/components/DataViewState';
 import { AttendanceStatusBadge } from '@/components/StatusBadges';
 import { CalendarIcon, DownloadIcon, TrashIcon, WarningIcon } from '@/components/Icons';
@@ -66,10 +66,10 @@ export default function JadwalPage() {
     return [...list].sort((a, b) => b.tanggal.localeCompare(a.tanggal) || b.id - a.id);
   }, [filterTanggal, scopedJadwal]);
 
-  const weekDates = useMemo(() => {
-    if (!effectiveRosterStart) return [];
-    return Array.from({ length: 7 }, (_, i) => shiftIsoDate(effectiveRosterStart, i));
-  }, [effectiveRosterStart]);
+  const weekDates = useMemo(
+    () => buildWeekDateRange(effectiveRosterStart, 7),
+    [effectiveRosterStart]
+  );
 
   const jadwalByDate = useMemo(() => {
     const map = new Map<string, typeof scopedJadwal>();
@@ -318,7 +318,7 @@ export default function JadwalPage() {
           </div>
 
           {viewMode === 'roster' ? (
-            <div className="grid grid-cols-1 lg:grid-cols-7 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
               {weekDates.map((dateIso) => {
                 const dayRows = jadwalByDate.get(dateIso) ?? [];
                 const isToday = dateIso === todayIso;

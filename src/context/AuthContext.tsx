@@ -9,7 +9,10 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import { useHris } from '@/context/HrisContext';
-import { verifyEmployeeCredentials } from '@/lib/hris-logic';
+import {
+  shouldInvalidateEmployeeSession,
+  verifyEmployeeCredentials,
+} from '@/lib/hris-logic';
 import type { AuthSession } from '@/types/hris';
 
 const AUTH_STORAGE_KEY = 'GENILANGIT_AUTH_SESSION_V1';
@@ -88,7 +91,7 @@ function parseSession(raw: string): AuthSession | null {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const { db, isLoading: isDbLoading } = useHris();
+  const { db, isLoading: isDbLoading, error: dbError } = useHris();
   const rawSnapshot = useSyncExternalStore(
     subscribeAuth,
     getAuthSnapshot,
@@ -98,13 +101,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isClientMounted = rawSnapshot !== SERVER_SENTINEL;
   const parsedSession = useMemo(() => parseSession(rawSnapshot), [rawSnapshot]);
 
-  const isInvalidEmployeeSession = useMemo(() => {
-    if (!isClientMounted || isDbLoading || parsedSession?.role !== 'karyawan') {
-      return false;
-    }
-    const found = db.petugas.find((p) => p.id === parsedSession.petugasId);
-    return !found || found.status !== 'Aktif';
-  }, [db.petugas, isClientMounted, isDbLoading, parsedSession]);
+  const isInvalidEmployeeSession = useMemo(
+    () =>
+      shouldInvalidateEmployeeSession(
+        parsedSession,
+        db.petugas,
+        isClientMounted && !isDbLoading,
+        dbError
+      ),
+    [db.petugas, dbError, isClientMounted, isDbLoading, parsedSession]
+  );
 
   useEffect(() => {
     if (isInvalidEmployeeSession) {

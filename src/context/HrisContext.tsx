@@ -13,6 +13,7 @@ import { createDefaultDatabase } from '@/data/seed';
 import {
   buildCsvContent,
   evaluateAttendancePunctuality,
+  executeCopyScheduleBatch,
   formatPosKeterangan,
   getRelativeDateStr,
   hasAttendanceForSchedule,
@@ -265,8 +266,17 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
       }
     }
     void init();
+    const syncDateOnFocus = () => {
+      if (!document.hidden) {
+        setTodayIso(getRelativeDateStr(0));
+      }
+    };
+    window.addEventListener('focus', syncDateOnFocus);
+    document.addEventListener('visibilitychange', syncDateOnFocus);
     return () => {
       cancelled = true;
+      window.removeEventListener('focus', syncDateOnFocus);
+      document.removeEventListener('visibilitychange', syncDateOnFocus);
     };
   }, []);
 
@@ -517,25 +527,31 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
         );
       }
 
-      const createdRows: Jadwal[] = [];
       let runningDb = dbRef.current;
-
-      for (const draft of plan.toCreate) {
+      const batchResult = await executeCopyScheduleBatch(plan.toCreate, async (draft) => {
         const created = await insertJadwal(modeRef.current, runningDb, draft);
-        createdRows.push(created);
         runningDb = { ...runningDb, jadwal: [...runningDb.jadwal, created] };
+        return created;
+      });
+
+      if (batchResult.created.length > 0) {
+        persistLocal((prev) => ({ ...prev, jadwal: [...prev.jadwal, ...batchResult.created] }));
+      }
+      if (batchResult.error) {
+        throw batchResult.error instanceof Error
+          ? batchResult.error
+          : new Error('Sebagian jadwal gagal disalin ke penyimpanan.');
       }
 
-      persistLocal((prev) => ({ ...prev, jadwal: [...prev.jadwal, ...createdRows] }));
       showToast(
-        `${createdRows.length} jadwal berhasil disalin ke ${targetDate}${
+        `${batchResult.created.length} jadwal berhasil disalin ke ${targetDate}${
           plan.skippedConflicts > 0
             ? ` (${plan.skippedConflicts} dilewati karena sudah terdaftar)`
             : ''
         }.`,
         'success'
       );
-      return { created: createdRows.length, skipped: plan.skippedConflicts };
+      return { created: batchResult.created.length, skipped: plan.skippedConflicts };
     },
     [persistLocal, showToast]
   );

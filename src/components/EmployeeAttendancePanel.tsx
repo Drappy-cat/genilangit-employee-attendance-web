@@ -8,6 +8,7 @@ import {
   getInitials,
   getRelativeDateStr,
   POS_JAGA_OPTIONS,
+  resolveEffectiveSubmitTime,
   resolveEmployeeAttendanceState,
 } from '@/lib/hris-logic';
 import { AttendanceStatusBadge, getAvatarToneClass } from '@/components/StatusBadges';
@@ -30,19 +31,33 @@ export function EmployeeAttendancePanel({ petugas }: { petugas: Petugas }) {
   const [status, setStatus] = useState<AbsensiStatus>('Hadir');
   const [masukTime, setMasukTime] = useState<string>('');
   const [keluarTime, setKeluarTime] = useState<string>('');
+  const [hasEditedMasuk, setHasEditedMasuk] = useState(false);
+  const [hasEditedKeluar, setHasEditedKeluar] = useState(false);
   const [posJaga, setPosJaga] = useState<string>(POS_JAGA_OPTIONS[0]);
   const [catatan, setCatatan] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
-    const t = window.setTimeout(() => {
+    const syncClock = () => {
       const nowWib = formatCurrentTimeWib();
-      setMasukTime((prev) => prev || nowWib);
-      setKeluarTime((prev) => prev || nowWib);
-    }, 0);
-    return () => window.clearTimeout(t);
-  }, []);
+      setMasukTime(nowWib);
+      setKeluarTime(nowWib);
+    };
+    const t = window.setTimeout(syncClock, 0);
+    const onVisibility = () => {
+      if (!document.hidden) {
+        const nowWib = formatCurrentTimeWib();
+        setMasukTime((prev) => (hasEditedMasuk ? prev : nowWib));
+        setKeluarTime((prev) => (hasEditedKeluar ? prev : nowWib));
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearTimeout(t);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [hasEditedKeluar, hasEditedMasuk]);
 
   const tomorrowIso = useMemo(() => {
     if (!todayIso) return '';
@@ -81,7 +96,11 @@ export function EmployeeAttendancePanel({ petugas }: { petugas: Petugas }) {
     setSubmitting(true);
     setFormError(null);
     try {
-      const finalTime = masukTime || formatCurrentTimeWib();
+      const finalTime = resolveEffectiveSubmitTime(
+        masukTime,
+        hasEditedMasuk,
+        formatCurrentTimeWib()
+      );
       await submitSelfAttendance({
         petugasId: petugas.id,
         tanggal: todayIso,
@@ -93,6 +112,9 @@ export function EmployeeAttendancePanel({ petugas }: { petugas: Petugas }) {
         catatan,
       });
       setCatatan('');
+      setHasEditedMasuk(false);
+      setHasEditedKeluar(false);
+      setKeluarTime(formatCurrentTimeWib());
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Gagal mencatat absensi Anda.');
     } finally {
@@ -106,8 +128,13 @@ export function EmployeeAttendancePanel({ petugas }: { petugas: Petugas }) {
     setSubmitting(true);
     setFormError(null);
     try {
-      const finalOut = keluarTime || formatCurrentTimeWib();
+      const finalOut = resolveEffectiveSubmitTime(
+        keluarTime,
+        hasEditedKeluar,
+        formatCurrentTimeWib()
+      );
       await checkoutAbsensi(attendanceState.activeAbsensi.id, finalOut);
+      setHasEditedKeluar(false);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Gagal mencatat jam pulang.');
     } finally {
@@ -227,12 +254,18 @@ export function EmployeeAttendancePanel({ petugas }: { petugas: Petugas }) {
                     type="time"
                     required
                     value={keluarTime}
-                    onChange={(e) => setKeluarTime(e.target.value)}
-                    className={INPUT_CLASS}
+                    onChange={(e) => {
+                      setKeluarTime(e.target.value);
+                      setHasEditedKeluar(true);
+                    }}
+                    className={`${INPUT_CLASS} min-w-0 flex-1`}
                   />
                   <button
                     type="button"
-                    onClick={() => setKeluarTime(formatCurrentTimeWib())}
+                    onClick={() => {
+                      setKeluarTime(formatCurrentTimeWib());
+                      setHasEditedKeluar(true);
+                    }}
                     className="px-3 min-h-[44px] rounded-lg border border-slate-300 dark:border-[#528066] bg-slate-50 dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] text-xs font-bold whitespace-nowrap shrink-0 hover:bg-slate-100 dark:hover:bg-[#1E3A2A]"
                   >
                     Jam Sekarang
@@ -384,12 +417,18 @@ export function EmployeeAttendancePanel({ petugas }: { petugas: Petugas }) {
                       type="time"
                       required
                       value={masukTime}
-                      onChange={(e) => setMasukTime(e.target.value)}
-                      className={INPUT_CLASS}
+                      onChange={(e) => {
+                        setMasukTime(e.target.value);
+                        setHasEditedMasuk(true);
+                      }}
+                      className={`${INPUT_CLASS} min-w-0 flex-1`}
                     />
                     <button
                       type="button"
-                      onClick={() => setMasukTime(formatCurrentTimeWib())}
+                      onClick={() => {
+                        setMasukTime(formatCurrentTimeWib());
+                        setHasEditedMasuk(true);
+                      }}
                       className="px-3 min-h-[44px] rounded-lg border border-slate-300 dark:border-[#528066] bg-slate-50 dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] text-xs font-bold whitespace-nowrap shrink-0 hover:bg-slate-100 dark:hover:bg-[#1E3A2A]"
                     >
                       Jam Sekarang
