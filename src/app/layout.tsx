@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/context/ThemeContext';
@@ -17,6 +17,18 @@ export const metadata: Metadata = {
   title: 'GENILANGIT HRIS | Sistem Informasi SDM Wisata Alam Genilangit',
   description:
     'Sistem Informasi Manajemen Sumber Daya Manusia untuk Wisata Alam Genilangit, Kecamatan Poncol, Kabupaten Magetan.',
+  appleWebApp: {
+    capable: true,
+    title: 'Genilangit HRIS',
+    statusBarStyle: 'default',
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#0F381E' },
+    { media: '(prefers-color-scheme: dark)', color: '#09130D' },
+  ],
 };
 
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('GENILANGIT_THEME');if(t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark');}}catch(e){}})();`;
