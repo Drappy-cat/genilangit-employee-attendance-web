@@ -471,3 +471,24 @@ export function buildWeekDateRange(startIso: string, days = 7): string[] {
   const base = new Date(y, m - 1, d);
   return Array.from({ length: days }, (_, idx) => getRelativeDateStr(idx, base));
 }
+
+export function stepGalleryIndex(current: number, total: number, delta: 1 | -1): number {
+  if (!Number.isFinite(total) || total <= 0) return 0;
+  const normalizedCurrent = ((Math.trunc(current) % total) + total) % total;
+  return (normalizedCurrent + delta + total) % total;
+}
+
+export function validateScenicGalleryEntries(
+  entries: ReadonlyArray<{ year: number; width: number; height: number }>,
+  minYear = 2024
+): boolean {
+  if (entries.length === 0) return false;
+  return entries.every(
+    (item) =>
+      Number.isFinite(item.year) &&
+      item.year >= minYear &&
+      Number.isFinite(item.width) &&
+      Number.isFinite(item.height) &&
+      item.width > item.height
+  );
+}

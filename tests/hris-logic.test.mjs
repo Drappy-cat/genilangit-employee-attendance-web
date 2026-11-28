@@ -20,8 +20,11 @@ import {
   resolveEffectiveSubmitTime,
   resolveEmployeeAttendanceState,
   shouldInvalidateEmployeeSession,
+  stepGalleryIndex,
+  validateScenicGalleryEntries,
   verifyEmployeeCredentials,
 } from '../src/lib/hris-logic.ts';
+import { GENILANGIT_SCENIC_PHOTOS } from '../src/lib/genilangit-photos.ts';
 
 test('getInitials and computeShiftDurationLabel format accurately', () => {
   assert.equal(getInitials('Budi Santoso'), 'BS');
@@ -312,4 +315,25 @@ test('buildWeekDateRange generates 7 consecutive ISO dates cleanly', () => {
     '2026-12-04',
   ]);
   assert.deepEqual(buildWeekDateRange(''), []);
+});
+
+test('stepGalleryIndex wraps forward and backward across gallery bounds', () => {
+  assert.equal(stepGalleryIndex(0, 6, 1), 1);
+  assert.equal(stepGalleryIndex(5, 6, 1), 0);
+  assert.equal(stepGalleryIndex(0, 6, -1), 5);
+  assert.equal(stepGalleryIndex(2, 6, -1), 1);
+  assert.equal(stepGalleryIndex(0, 0, 1), 0);
+});
+
+test('GENILANGIT_SCENIC_PHOTOS meets 2024+ recency and landscape orientation requirements', () => {
+  assert.ok(GENILANGIT_SCENIC_PHOTOS.length >= 4);
+  assert.equal(validateScenicGalleryEntries(GENILANGIT_SCENIC_PHOTOS, 2024), true);
+  assert.equal(
+    validateScenicGalleryEntries([{ year: 2023, width: 1200, height: 800 }], 2024),
+    false
+  );
+  assert.equal(
+    validateScenicGalleryEntries([{ year: 2025, width: 800, height: 1200 }], 2024),
+    false
+  );
 });

@@ -13,6 +13,11 @@ import {
 } from '@/lib/hris-logic';
 import { AttendanceStatusBadge, getAvatarToneClass } from '@/components/StatusBadges';
 import { CheckIcon, ClockIcon, WarningIcon } from '@/components/Icons';
+import {
+  ScenicBackdropLayers,
+  ScenicCaptionBar,
+  useScenicRotation,
+} from '@/components/ScenicBackdrop';
 import type { AbsensiStatus, Petugas } from '@/types/hris';
 
 const INPUT_CLASS =
@@ -20,6 +25,7 @@ const INPUT_CLASS =
 
 export function EmployeeAttendancePanel({ petugas }: { petugas: Petugas }) {
   const { db, lookups, todayIso, submitSelfAttendance, checkoutAbsensi } = useHris();
+  const scenic = useScenicRotation(10000);
 
   const attendanceState = useMemo(
     () => resolveEmployeeAttendanceState(db.jadwal, db.absensi, petugas.id, todayIso),
@@ -144,62 +150,71 @@ export function EmployeeAttendancePanel({ petugas }: { petugas: Petugas }) {
 
   return (
     <section aria-label="Sesi absensi mandiri karyawan" className="space-y-4">
-      <div className="bg-forest-950 dark:bg-[#123320] border border-transparent dark:border-[#2F6143] text-white rounded-xl p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <span
-              className={`w-11 h-11 rounded-full font-extrabold text-sm flex items-center justify-center shrink-0 ${getAvatarToneClass(
-                petugas.jabatanId
-              )}`}
-            >
-              {getInitials(petugas.nama)}
-            </span>
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-200">
-                Sesi Aktif Karyawan | {todayIso || '-'}
-              </p>
-              <h2 className="text-lg sm:text-xl font-extrabold truncate">{petugas.nama}</h2>
-              <p className="text-xs text-emerald-100 truncate">{jabatanName}</p>
+      <div className="relative overflow-hidden bg-forest-950 border border-[#2F6143] text-white rounded-xl p-4 sm:p-5 shadow-md">
+        <ScenicBackdropLayers
+          activeIndex={scenic.activeIndex}
+          scrimClassName="bg-gradient-to-br from-[#0B2314]/88 via-[#0F381E]/78 to-[#0B2314]/92"
+        />
+
+        <div className="relative z-10 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span
+                className={`w-11 h-11 rounded-full font-extrabold text-sm flex items-center justify-center shrink-0 ${getAvatarToneClass(
+                  petugas.jabatanId
+                )}`}
+              >
+                {getInitials(petugas.nama)}
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-200">
+                  Sesi Aktif Karyawan | {todayIso || '-'}
+                </p>
+                <h2 className="text-lg sm:text-xl font-extrabold truncate">{petugas.nama}</h2>
+                <p className="text-xs text-emerald-100 truncate">{jabatanName}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:flex gap-2 shrink-0">
+              <Link
+                href="/jadwal"
+                className="px-3 min-h-[44px] rounded-lg bg-black/35 hover:bg-black/55 border border-white/20 text-white text-xs font-semibold inline-flex items-center justify-center transition-colors"
+              >
+                Jadwal Saya
+              </Link>
+              <Link
+                href="/penugasan"
+                className="px-3 min-h-[44px] rounded-lg bg-white text-forest-950 hover:bg-emerald-50 text-xs font-bold inline-flex items-center justify-center transition-colors tabular-nums"
+              >
+                Tugas ({pendingTaskCount})
+              </Link>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:flex gap-2 shrink-0">
-            <Link
-              href="/jadwal"
-              className="px-3 min-h-[44px] rounded-lg bg-forest-900 hover:bg-forest-800 border border-forest-700 text-white text-xs font-semibold inline-flex items-center justify-center transition-colors"
-            >
-              Jadwal Saya
-            </Link>
-            <Link
-              href="/penugasan"
-              className="px-3 min-h-[44px] rounded-lg bg-white text-forest-950 hover:bg-emerald-50 text-xs font-bold inline-flex items-center justify-center transition-colors tabular-nums"
-            >
-              Tugas ({pendingTaskCount})
-            </Link>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-white/15 text-xs">
+            <div className="bg-black/35 backdrop-blur-xs border border-white/10 rounded-lg px-3.5 py-2.5">
+              <span className="text-[11px] text-emerald-200 block font-semibold">
+                Shift Besok ({tomorrowIso || '-'})
+              </span>
+              <span className="font-bold text-white tabular-nums">
+                {tomorrowShift
+                  ? `${tomorrowShift.nama} (${tomorrowShift.mulai} - ${tomorrowShift.selesai})`
+                  : 'Belum ada jadwal terdaftar'}
+              </span>
+            </div>
+            <div className="bg-black/35 backdrop-blur-xs border border-white/10 rounded-lg px-3.5 py-2.5">
+              <span className="text-[11px] text-emerald-200 block font-semibold">
+                Status Penugasan Lapangan
+              </span>
+              <span className="font-bold text-white tabular-nums">
+                {pendingTaskCount > 0
+                  ? `${pendingTaskCount} tugas menunggu diselesaikan`
+                  : 'Semua penugasan Anda tuntas'}
+              </span>
+            </div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-forest-800/80 text-xs">
-          <div className="bg-forest-900/70 rounded-lg px-3.5 py-2.5">
-            <span className="text-[11px] text-emerald-200 block font-semibold">
-              Shift Besok ({tomorrowIso || '-'})
-            </span>
-            <span className="font-bold text-white tabular-nums">
-              {tomorrowShift
-                ? `${tomorrowShift.nama} (${tomorrowShift.mulai} - ${tomorrowShift.selesai})`
-                : 'Belum ada jadwal terdaftar'}
-            </span>
-          </div>
-          <div className="bg-forest-900/70 rounded-lg px-3.5 py-2.5">
-            <span className="text-[11px] text-emerald-200 block font-semibold">
-              Status Penugasan Lapangan
-            </span>
-            <span className="font-bold text-white tabular-nums">
-              {pendingTaskCount > 0
-                ? `${pendingTaskCount} tugas menunggu diselesaikan`
-                : 'Semua penugasan Anda tuntas'}
-            </span>
-          </div>
+          <ScenicCaptionBar rotation={scenic} variant="compact" />
         </div>
       </div>
 

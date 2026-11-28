@@ -16,6 +16,11 @@ import {
   SunIcon,
   WarningIcon,
 } from '@/components/Icons';
+import {
+  ScenicBackdropLayers,
+  ScenicCaptionBar,
+  useScenicRotation,
+} from '@/components/ScenicBackdrop';
 
 const EMPLOYEE_ALLOWED_PATHS = new Set(['/absensi', '/jadwal', '/penugasan']);
 
@@ -25,6 +30,7 @@ export function LoginGate() {
   const { lookups, showToast, error: dbError, refreshData } = useHris();
   const { loginAsEmployee, loginAsAdmin } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const scenic = useScenicRotation(9000);
 
   const [activeTab, setActiveTab] = useState<'karyawan' | 'admin'>('karyawan');
   const [searchText, setSearchText] = useState('');
@@ -83,14 +89,23 @@ export function LoginGate() {
   }
 
   return (
-    <div className="min-h-dvh flex flex-col justify-between bg-[var(--bg-canvas)] text-[var(--text-primary)] px-4 py-6 sm:px-6">
-      <div className="max-w-lg w-full mx-auto flex justify-end">
+    <div className="relative isolate min-h-dvh flex flex-col justify-between bg-[#0B2314] text-[var(--text-primary)] px-4 py-5 sm:px-6">
+      <div className="fixed inset-0 -z-10">
+        <ScenicBackdropLayers activeIndex={scenic.activeIndex} />
+      </div>
+
+      <div className="max-w-lg w-full mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-2 px-3 min-h-[44px] rounded-lg bg-[#0B2314]/88 backdrop-blur-md border border-white/15 text-emerald-100 text-xs font-semibold shadow-sm">
+          <GenilangitPineMark className="w-4 h-4 text-emerald-300 shrink-0" />
+          <span>Poncol, Kab. Magetan</span>
+        </div>
+
         <button
           type="button"
           onClick={toggleTheme}
           aria-pressed={theme === 'dark'}
           aria-label={theme === 'dark' ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'}
-          className="inline-flex items-center gap-2 px-3 min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 dark:border-[#528066] bg-white dark:bg-[#102017] text-slate-800 dark:text-[#F1F5F3] hover:bg-slate-100 dark:hover:bg-[#162B1F] text-xs font-bold transition-colors"
+          className="inline-flex items-center gap-2 px-3 min-h-[44px] min-w-[44px] rounded-lg border border-slate-200 dark:border-[#528066] bg-white/95 dark:bg-[#102017]/95 backdrop-blur-md text-slate-900 dark:text-[#F1F5F3] hover:bg-white dark:hover:bg-[#162B1F] text-xs font-bold shadow-sm transition-colors"
         >
           {theme === 'dark' ? (
             <>
@@ -106,8 +121,8 @@ export function LoginGate() {
         </button>
       </div>
 
-      <main id="main-content" className="max-w-lg w-full mx-auto my-4 sm:my-6">
-        <section className="bg-white dark:bg-[#102017] rounded-2xl border border-[#e2e7e2] dark:border-[#234230] shadow-sm overflow-hidden">
+      <main id="main-content" className="max-w-lg w-full mx-auto my-4 sm:my-5">
+        <section className="bg-white/95 dark:bg-[#102017]/95 backdrop-blur-md rounded-2xl border border-white/70 dark:border-[#2F6143] shadow-2xl overflow-hidden">
           <div className="bg-forest-950 dark:bg-[#123320] border-b border-transparent dark:border-[#2F6143] px-5 py-5 sm:px-6 text-white flex items-center gap-3.5">
             <div className="w-11 h-11 rounded-xl bg-forest-800 dark:bg-forest-700 text-emerald-100 flex items-center justify-center shrink-0">
               <GenilangitPineMark className="w-6 h-6" />
@@ -359,9 +374,12 @@ export function LoginGate() {
         </section>
       </main>
 
-      <p className="max-w-lg w-full mx-auto text-center text-[11px] text-slate-600 dark:text-[#B7C9BE] leading-relaxed">
-        Sesi login berjalan di browser untuk memisahkan alur operasional harian Karyawan dan Admin SDM tanpa mengubah struktur 7 tabel GENILANGIT_HRIS.accdb.
-      </p>
+      <div className="max-w-lg w-full mx-auto space-y-2.5">
+        <ScenicCaptionBar rotation={scenic} variant="full" />
+        <p className="text-center text-[11px] text-white/95 bg-[#0B2314]/82 backdrop-blur-md border border-white/10 rounded-lg px-3 py-2 leading-relaxed">
+          Sesi login berjalan di browser untuk memisahkan alur operasional harian Karyawan dan Admin SDM tanpa mengubah struktur 7 tabel GENILANGIT_HRIS.accdb.
+        </p>
+      </div>
     </div>
   );
 }
