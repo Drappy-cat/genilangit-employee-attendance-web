@@ -1,26 +1,64 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import { useHris } from '@/context/HrisContext';
 import {
   evaluateAttendancePunctuality,
   getUnverifiedSchedules,
+  isDateInRange,
 } from '@/lib/hris-logic';
 import { DataViewState, EmptyState } from '@/components/DataViewState';
+import { EmployeeAttendancePanel } from '@/components/EmployeeAttendancePanel';
 import { AttendanceStatusBadge, PunctualityText } from '@/components/StatusBadges';
 import { ClipboardUserIcon, DownloadIcon, WarningIcon } from '@/components/Icons';
 
 export default function AbsensiPage() {
+  const { session } = useAuth();
   const { db, lookups, todayIso, openModal, exportCsv } = useHris();
 
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [filterPetugasId, setFilterPetugasId] = useState('');
+
+  const isEmployee = session?.role === 'karyawan';
+  const loggedInEmployee =
+    session?.role === 'karyawan' ? lookups.petugasById.get(session.petugasId) : undefined;
+
+  const baseAbsensi = useMemo(() => {
+    if (session?.role !== 'karyawan') return db.absensi;
+    return db.absensi.filter(
+      (a) => lookups.jadwalById.get(a.jadwalId)?.petugasId === session.petugasId
+    );
+  }, [db.absensi, lookups.jadwalById, session]);
+
+  const filteredAbsensi = useMemo(() => {
+    const list = baseAbsensi.filter((a) => {
+      const jad = lookups.jadwalById.get(a.jadwalId);
+      const tgl = jad?.tanggal ?? '';
+      if ((fromDate || toDate) && !isDateInRange(tgl, fromDate, toDate)) {
+        return false;
+      }
+      if (!isEmployee && filterPetugasId) {
+        return jad?.petugasId === Number(filterPetugasId);
+      }
+      return true;
+    });
+    return [...list].sort((a, b) => {
+      const tglA = lookups.jadwalById.get(a.jadwalId)?.tanggal ?? '';
+      const tglB = lookups.jadwalById.get(b.jadwalId)?.tanggal ?? '';
+      return tglB.localeCompare(tglA) || b.id - a.id;
+    });
+  }, [baseAbsensi, filterPetugasId, fromDate, isEmployee, lookups.jadwalById, toDate]);
+
   const { unverified, stats } = useMemo(() => {
-    const unv = getUnverifiedSchedules(db.jadwal, db.absensi, todayIso);
+    const unv = isEmployee ? [] : getUnverifiedSchedules(db.jadwal, db.absensi, todayIso);
     let hadir = 0;
     let tepatWaktu = 0;
     let terlambat = 0;
     let izinSakit = 0;
 
-    for (const a of db.absensi) {
+    for (const a of filteredAbsensi) {
       if (a.status === 'Hadir') {
         hadir++;
         const jad = lookups.jadwalById.get(a.jadwalId);
@@ -36,52 +74,67 @@ export default function AbsensiPage() {
     return {
       unverified: unv,
       stats: {
-        total: db.absensi.length,
+        total: filteredAbsensi.length,
         hadir,
         tepatWaktu,
         terlambat,
         izinSakit,
       },
     };
-  }, [db.absensi, db.jadwal, lookups.jadwalById, lookups.shiftById, todayIso]);
+  }, [db.absensi, db.jadwal, filteredAbsensi, isEmployee, lookups.jadwalById, lookups.shiftById, todayIso]);
+
+  function applyCurrentMonthFilter() {
+    if (!todayIso) return;
+    setFromDate(`${todayIso.slice(0, 7)}-01`);
+    setToDate(todayIso);
+  }
 
   return (
     <div className="space-y-5 sm:space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pb-4 border-b border-[#e2e7e2] dark:border-[#234230]">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-[#F1F5F3] tracking-tight">
-            Pencatatan Absensi & Kehadiran
+            {isEmployee ? 'Portal Absensi Karyawan' : 'Pencatatan Absensi & Kehadiran'}
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-[#B7C9BE] mt-0.5">
-            Pencatatan jam masuk, jam keluar, evaluasi ketepatan waktu, dan verifikasi jadwal lampau.
+            {isEmployee
+              ? 'Catat kehadiran masuk, jam pulang, pos jaga, atau pengajuan izin/sakit secara mandiri.'
+              : 'Pencatatan jam masuk, jam keluar, evaluasi ketepatan waktu, dan verifikasi jadwal lampau.'}
           </p>
         </div>
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => exportCsv('absensi')}
-            className="bg-white dark:bg-[#102017] hover:bg-slate-100 dark:hover:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-slate-300 dark:border-[#528066] px-3.5 min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2"
-          >
-            <DownloadIcon className="w-4 h-4 text-forest-800 dark:text-[#86EFAC] shrink-0" />
-            <span>Ekspor CSV</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => openModal('absensi')}
-            className="bg-forest-700 hover:bg-forest-800 text-white px-3.5 sm:px-4 min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2"
-          >
-            <ClipboardUserIcon className="w-4 h-4 shrink-0" />
-            <span>Catat Absensi</span>
-          </button>
-        </div>
+
+        {!isEmployee && (
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => exportCsv('absensi')}
+              className="bg-white dark:bg-[#102017] hover:bg-slate-100 dark:hover:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-slate-300 dark:border-[#528066] px-3.5 min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2"
+            >
+              <DownloadIcon className="w-4 h-4 text-forest-800 dark:text-[#86EFAC] shrink-0" />
+              <span>Ekspor CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openModal('absensi')}
+              className="bg-forest-700 hover:bg-forest-800 text-white px-3.5 sm:px-4 min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2"
+            >
+              <ClipboardUserIcon className="w-4 h-4 shrink-0" />
+              <span>Catat Absensi</span>
+            </button>
+          </div>
+        )}
       </div>
 
       <DataViewState>
         <div className="space-y-5 sm:space-y-6">
+          {isEmployee && loggedInEmployee && (
+            <EmployeeAttendancePanel petugas={loggedInEmployee} />
+          )}
+
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="bg-white dark:bg-[#102017] p-4 rounded-xl border border-[#e2e7e2] dark:border-[#234230]">
               <span className="text-[11px] font-bold text-slate-600 dark:text-[#B7C9BE] uppercase">
-                Total Catatan
+                {isEmployee ? 'Catatan Saya' : 'Total Catatan'}
               </span>
               <div className="text-2xl font-extrabold text-slate-900 dark:text-[#F1F5F3] mt-1 tabular-nums">
                 {stats.total}
@@ -161,27 +214,133 @@ export default function AbsensiPage() {
             </section>
           )}
 
+          <div className="bg-white dark:bg-[#102017] p-3.5 sm:p-4 rounded-xl border border-[#e2e7e2] dark:border-[#234230] space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-2.5">
+              <div>
+                <label
+                  htmlFor="absensi-filter-from"
+                  className="block text-[11px] font-bold text-slate-700 dark:text-[#B7C9BE] mb-1 uppercase"
+                >
+                  Dari Tanggal
+                </label>
+                <input
+                  id="absensi-filter-from"
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                  className="w-full lg:w-auto border border-slate-300 dark:border-[#528066] bg-slate-50 dark:bg-[#09130D] rounded-lg px-3 min-h-[44px] text-base sm:text-xs text-slate-900 dark:text-[#F1F5F3]"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="absensi-filter-to"
+                  className="block text-[11px] font-bold text-slate-700 dark:text-[#B7C9BE] mb-1 uppercase"
+                >
+                  Sampai Tanggal
+                </label>
+                <input
+                  id="absensi-filter-to"
+                  type="date"
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  className="w-full lg:w-auto border border-slate-300 dark:border-[#528066] bg-slate-50 dark:bg-[#09130D] rounded-lg px-3 min-h-[44px] text-base sm:text-xs text-slate-900 dark:text-[#F1F5F3]"
+                />
+              </div>
+
+              {!isEmployee && (
+                <div>
+                  <label
+                    htmlFor="absensi-filter-staff"
+                    className="block text-[11px] font-bold text-slate-700 dark:text-[#B7C9BE] mb-1 uppercase"
+                  >
+                    Filter Petugas
+                  </label>
+                  <select
+                    id="absensi-filter-staff"
+                    value={filterPetugasId}
+                    onChange={(e) => setFilterPetugasId(e.target.value)}
+                    className="w-full lg:w-auto border border-slate-300 dark:border-[#528066] bg-slate-50 dark:bg-[#09130D] rounded-lg px-3 min-h-[44px] text-base sm:text-xs font-semibold text-slate-900 dark:text-[#F1F5F3]"
+                  >
+                    <option value="">Semua Petugas</option>
+                    {db.petugas.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nama}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 sm:flex gap-2">
+                <button
+                  type="button"
+                  onClick={applyCurrentMonthFilter}
+                  className="px-3.5 min-h-[44px] rounded-lg bg-slate-100 dark:bg-[#162B1F] hover:bg-slate-200 dark:hover:bg-[#1E3A2A] border border-transparent dark:border-[#528066] text-xs font-bold text-slate-800 dark:text-[#F1F5F3] transition-colors"
+                >
+                  Bulan Ini
+                </button>
+                {(fromDate || toDate || filterPetugasId) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFromDate('');
+                      setToDate('');
+                      setFilterPetugasId('');
+                    }}
+                    className="px-3.5 min-h-[44px] rounded-lg bg-white dark:bg-[#102017] hover:bg-slate-100 dark:hover:bg-[#162B1F] border border-slate-300 dark:border-[#528066] text-xs font-bold text-slate-800 dark:text-[#F1F5F3] transition-colors"
+                  >
+                    Reset Filter
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
           <div className="bg-white dark:bg-[#102017] rounded-xl border border-[#e2e7e2] dark:border-[#234230] overflow-hidden">
             <div className="p-4 border-b border-slate-200 dark:border-[#234230] flex flex-wrap items-center justify-between gap-2 bg-[#fafbfa] dark:bg-[#162B1F]">
               <h2 className="font-bold text-slate-900 dark:text-[#F1F5F3] text-sm">
-                Riwayat Catatan Absensi
+                {isEmployee ? 'Riwayat Absensi Saya' : 'Riwayat Catatan Absensi'}
               </h2>
-              <span className="text-xs text-slate-600 dark:text-[#B7C9BE] font-medium">
-                1 Jadwal maksimal 1 catatan absensi (One-to-One)
+              <span className="text-xs text-slate-600 dark:text-[#B7C9BE] font-medium tabular-nums">
+                Menampilkan {filteredAbsensi.length} catatan (One-to-One per jadwal)
               </span>
             </div>
 
-            {db.absensi.length === 0 ? (
+            {filteredAbsensi.length === 0 ? (
               <EmptyState
-                title="Belum Ada Data Absensi"
-                description="Belum ada presensi yang tercatat pada sistem. Mulai dengan mencatat kehadiran berdasarkan jadwal petugas."
-                actionLabel="Catat Absensi Pertama"
-                onAction={() => openModal('absensi')}
+                title={
+                  fromDate || toDate || filterPetugasId
+                    ? 'Tidak Ada Catatan Absensi pada Filter Ini'
+                    : 'Belum Ada Data Absensi'
+                }
+                description={
+                  fromDate || toDate || filterPetugasId
+                    ? 'Ubah rentang tanggal atau setel ulang filter untuk melihat riwayat absensi.'
+                    : 'Belum ada presensi yang tercatat pada sistem.'
+                }
+                actionLabel={
+                  fromDate || toDate || filterPetugasId
+                    ? 'Setel Ulang Filter'
+                    : isEmployee
+                      ? undefined
+                      : 'Catat Absensi Pertama'
+                }
+                onAction={
+                  fromDate || toDate || filterPetugasId
+                    ? () => {
+                        setFromDate('');
+                        setToDate('');
+                        setFilterPetugasId('');
+                      }
+                    : isEmployee
+                      ? undefined
+                      : () => openModal('absensi')
+                }
               />
             ) : (
               <>
                 <div className="md:hidden divide-y divide-slate-100 dark:divide-[#234230]">
-                  {db.absensi.map((a) => {
+                  {filteredAbsensi.map((a) => {
                     const jad = lookups.jadwalById.get(a.jadwalId);
                     const pet = jad ? lookups.petugasById.get(jad.petugasId) : undefined;
                     const shf = jad ? lookups.shiftById.get(jad.shiftId) : undefined;
@@ -248,7 +407,7 @@ export default function AbsensiPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-[#234230]">
-                      {db.absensi.map((a) => {
+                      {filteredAbsensi.map((a) => {
                         const jad = lookups.jadwalById.get(a.jadwalId);
                         const pet = jad ? lookups.petugasById.get(jad.petugasId) : undefined;
                         const shf = jad ? lookups.shiftById.get(jad.shiftId) : undefined;

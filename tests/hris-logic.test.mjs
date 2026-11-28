@@ -2,14 +2,25 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildCsvContent,
+  buildWeekDateRange,
   computeShiftDurationLabel,
   evaluateAttendancePunctuality,
+  executeCopyScheduleBatch,
+  extractPhonePin4,
+  formatCurrentTimeWib,
+  formatPosKeterangan,
   getAvailableSchedulesForAttendance,
   getInitials,
   getUnverifiedSchedules,
   hasAttendanceForSchedule,
   hasScheduleConflict,
+  isDateInRange,
   parseImportedAccessJson,
+  planCopySchedules,
+  resolveEffectiveSubmitTime,
+  resolveEmployeeAttendanceState,
+  shouldInvalidateEmployeeSession,
+  verifyEmployeeCredentials,
 } from '../src/lib/hris-logic.ts';
 
 test('getInitials and computeShiftDurationLabel format accurately', () => {
@@ -155,4 +166,150 @@ test('parseImportedAccessJson parses raw OLEDB table dump format from Access', (
   assert.equal(normalized.petugas[0].tgl, '2023-03-01');
   assert.equal(normalized.absensi[0].keluar, '14:05');
   assert.equal(normalized.penugasan[0].status, 'Selesai');
+});
+
+test('extractPhonePin4 and verifyEmployeeCredentials handle active, empty-phone, and invalid staff', () => {
+  const staff = [
+    { id: 1, nama: 'Budi Santoso', jk: 'Laki-laki', jabatanId: 1, hp: '0812-3456-7890', tgl: '2023-03-01', alamat: 'Magetan', status: 'Aktif' },
+    { id: 2, nama: 'Siti Rahayu', jk: 'Perempuan', jabatanId: 1, hp: '-', tgl: '2023-04-15', alamat: 'Magetan', status: 'Aktif' },
+    { id: 3, nama: 'Nonaktif', jk: 'Laki-laki', jabatanId: 1, hp: '0812-0000-9999', tgl: '2023-01-01', alamat: 'Magetan', status: 'Tidak Aktif' },
+  ];
+
+  assert.equal(extractPhonePin4('0812-3456-7890'), '7890');
+  assert.equal(extractPhonePin4('-'), null);
+  assert.equal(extractPhonePin4('123'), null);
+  assert.equal(verifyEmployeeCredentials(staff, 1, '7890').ok, true);
+  assert.equal(verifyEmployeeCredentials(staff, 1, '0000').ok, false);
+  assert.equal(verifyEmployeeCredentials(staff, 2, '').ok, true);
+  assert.equal(verifyEmployeeCredentials(staff, 3, '9999').ok, false);
+  assert.equal(verifyEmployeeCredentials(staff, 999, '7890').ok, false);
+});
+
+test('resolveEmployeeAttendanceState prioritizes open checkout and restricts second walk-in', () => {
+  const today = '2026-11-27';
+  const jadwalList = [
+    { id: 1, petugasId: 1, shiftId: 1, tanggal: today, ket: 'Pagi' },
+    { id: 2, petugasId: 1, shiftId: 2, tanggal: today, ket: 'Siang lembur admin' },
+  ];
+
+  const openCheckoutState = resolveEmployeeAttendanceState(
+    jadwalList,
+    [{ id: 10, jadwalId: 1, masuk: '07:00', keluar: '', status: 'Hadir', ket: '' }],
+    1,
+    today
+  );
+  assert.equal(openCheckoutState.mode, 'checkout-required');
+  assert.equal(openCheckoutState.activeAbsensi.id, 10);
+  assert.equal(openCheckoutState.activeJadwal.id, 1);
+
+  const scheduledSecondState = resolveEmployeeAttendanceState(
+    jadwalList,
+    [{ id: 10, jadwalId: 1, masuk: '07:00', keluar: '14:00', status: 'Hadir', ket: '' }],
+    1,
+    today
+  );
+  assert.equal(scheduledSecondState.mode, 'scheduled');
+  assert.deepEqual(
+    scheduledSecondState.availableTodayJadwals.map((j) => j.id),
+    [2]
+  );
+
+  const walkInOnlyOne = resolveEmployeeAttendanceState(
+    [{ id: 1, petugasId: 1, shiftId: 1, tanggal: today, ket: '' }],
+    [{ id: 10, jadwalId: 1, masuk: '07:00', keluar: '14:00', status: 'Hadir', ket: '' }],
+    1,
+    today
+  );
+  assert.equal(walkInOnlyOne.mode, 'completed-today');
+  assert.equal(walkInOnlyOne.todayAbsensis.length, 1);
+
+  const unscheduledFirstTime = resolveEmployeeAttendanceState([], [], 1, today);
+  assert.equal(unscheduledFirstTime.mode, 'walk-in');
+
+  const emptyDateGuard = resolveEmployeeAttendanceState([], [], 1, '');
+  assert.equal(emptyDateGuard.mode, 'walk-in');
+});
+
+test('planCopySchedules copies non-conflicting rows and avoids duplicate targets', () => {
+  const existing = [
+    { id: 1, petugasId: 1, shiftId: 1, tanggal: '2026-11-26', ket: 'Pagi' },
+    { id: 2, petugasId: 2, shiftId: 3, tanggal: '2026-11-26', ket: 'Full' },
+    { id: 3, petugasId: 1, shiftId: 1, tanggal: '2026-11-27', ket: 'Sudah ada' },
+  ];
+  const plan = planCopySchedules(existing, '2026-11-26', '2026-11-27');
+  assert.equal(plan.sourceEmpty, false);
+  assert.equal(plan.skippedConflicts, 1);
+  assert.equal(plan.toCreate.length, 1);
+  assert.equal(plan.toCreate[0].petugasId, 2);
+  assert.equal(plan.toCreate[0].tanggal, '2026-11-27');
+
+  const emptyPlan = planCopySchedules(existing, '2026-11-20', '2026-11-27');
+  assert.equal(emptyPlan.sourceEmpty, true);
+  assert.equal(emptyPlan.toCreate.length, 0);
+});
+
+test('formatPosKeterangan, isDateInRange, and formatCurrentTimeWib work as expected', () => {
+  assert.equal(formatPosKeterangan('Loket Utama', 'Shift lancar'), '[Pos: Loket Utama] Shift lancar');
+  assert.equal(formatPosKeterangan('Loket Utama', ''), '[Pos: Loket Utama]');
+  assert.equal(formatPosKeterangan('', 'Catatan'), 'Catatan');
+  assert.equal(formatPosKeterangan('Loket Utama', '[Pos: Loket Utama] Shift lancar'), '[Pos: Loket Utama] Shift lancar');
+  assert.equal(isDateInRange('2026-11-27', '2026-11-01', '2026-11-30'), true);
+  assert.equal(isDateInRange('2026-10-31', '2026-11-01', '2026-11-30'), false);
+  assert.equal(isDateInRange('2026-11-27', '', ''), true);
+  assert.match(formatCurrentTimeWib(new Date('2026-11-27T10:05:00Z')), /^\d{2}:\d{2}$/);
+  assert.equal(formatCurrentTimeWib(new Date('2026-11-27T10:05:00Z')), '17:05');
+});
+
+test('shouldInvalidateEmployeeSession preserves session on DB error and clears missing/inactive staff', () => {
+  const active = [
+    { id: 1, nama: 'Budi', jk: 'Laki-laki', jabatanId: 1, hp: '0812-0000-1111', tgl: '2023-01-01', alamat: '-', status: 'Aktif' },
+    { id: 2, nama: 'Lama', jk: 'Laki-laki', jabatanId: 1, hp: '-', tgl: '2023-01-01', alamat: '-', status: 'Tidak Aktif' },
+  ];
+
+  // Must NOT wipe session when DB load fails (db.petugas is empty due to network error)
+  assert.equal(shouldInvalidateEmployeeSession({ role: 'karyawan', petugasId: 1 }, [], true, 'Gagal memuat Supabase'), false);
+  assert.equal(shouldInvalidateEmployeeSession({ role: 'karyawan', petugasId: 1 }, active, false, null), false);
+  assert.equal(shouldInvalidateEmployeeSession({ role: 'karyawan', petugasId: 1 }, active, true, null), false);
+  assert.equal(shouldInvalidateEmployeeSession({ role: 'karyawan', petugasId: 2 }, active, true, null), true);
+  assert.equal(shouldInvalidateEmployeeSession({ role: 'karyawan', petugasId: 99 }, active, true, null), true);
+  assert.equal(shouldInvalidateEmployeeSession({ role: 'admin' }, [], true, null), false);
+});
+
+test('resolveEffectiveSubmitTime uses live time unless user manually edited input', () => {
+  assert.equal(resolveEffectiveSubmitTime('07:05', false, '14:15'), '14:15');
+  assert.equal(resolveEffectiveSubmitTime('', false, '14:15'), '14:15');
+  assert.equal(resolveEffectiveSubmitTime('14:00', true, '14:15'), '14:00');
+  assert.equal(resolveEffectiveSubmitTime('', true, '14:15'), '14:15');
+});
+
+test('executeCopyScheduleBatch returns partial created rows if a subsequent persist throws', async () => {
+  const drafts = [
+    { petugasId: 1, shiftId: 1, tanggal: '2026-11-28', ket: 'Pagi' },
+    { petugasId: 2, shiftId: 2, tanggal: '2026-11-28', ket: 'Siang' },
+  ];
+  let count = 0;
+  const result = await executeCopyScheduleBatch(drafts, async (draft) => {
+    count++;
+    if (count === 2) {
+      throw new Error('Network error on row 2');
+    }
+    return { id: 100 + count, ...draft };
+  });
+
+  assert.equal(result.created.length, 1);
+  assert.equal(result.created[0].id, 101);
+  assert.ok(result.error instanceof Error);
+});
+
+test('buildWeekDateRange generates 7 consecutive ISO dates cleanly', () => {
+  assert.deepEqual(buildWeekDateRange('2026-11-28', 7), [
+    '2026-11-28',
+    '2026-11-29',
+    '2026-11-30',
+    '2026-12-01',
+    '2026-12-02',
+    '2026-12-03',
+    '2026-12-04',
+  ]);
+  assert.deepEqual(buildWeekDateRange(''), []);
 });

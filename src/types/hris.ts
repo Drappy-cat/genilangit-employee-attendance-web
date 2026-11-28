@@ -78,3 +78,15 @@ export interface ToastItem {
   message: string;
   tone: 'success' | 'error' | 'info';
 }
+
+export type AuthRole = 'admin' | 'karyawan';
+
+export type AuthSession =
+  | { role: 'admin' }
+  | { role: 'karyawan'; petugasId: number };
+
+export type EmployeeAttendanceState =
+  | { mode: 'checkout-required'; activeAbsensi: Absensi; activeJadwal: Jadwal }
+  | { mode: 'scheduled'; availableTodayJadwals: Jadwal[] }
+  | { mode: 'walk-in'; hasAttendanceToday: false }
+  | { mode: 'completed-today'; todayAbsensis: Absensi[] };

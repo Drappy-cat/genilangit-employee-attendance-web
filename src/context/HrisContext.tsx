@@ -12,10 +12,15 @@ import React, {
 import { createDefaultDatabase } from '@/data/seed';
 import {
   buildCsvContent,
+  evaluateAttendancePunctuality,
+  executeCopyScheduleBatch,
+  formatPosKeterangan,
   getRelativeDateStr,
   hasAttendanceForSchedule,
   hasScheduleConflict,
   parseImportedAccessJson,
+  planCopySchedules,
+  resolveEmployeeAttendanceState,
 } from '@/lib/hris-logic';
 import {
   insertAbsensi,
@@ -28,11 +33,13 @@ import {
   removeJadwalInStore,
   replaceFullDatasetInStore,
   saveLocalDatabase,
+  updateAbsensiCheckoutInStore,
   updatePenugasanStatusInStore,
   updatePetugasStatusInStore,
 } from '@/lib/repository';
 import type {
   Absensi,
+  AbsensiStatus,
   HrisDatabase,
   Jabatan,
   Jadwal,
@@ -95,6 +102,21 @@ interface HrisContextValue {
   addJadwal: (input: Omit<Jadwal, 'id'>) => Promise<void>;
   deleteJadwal: (jadwalId: number) => void;
   addAbsensi: (input: Omit<Absensi, 'id'>) => Promise<void>;
+  checkoutAbsensi: (absensiId: number, jamKeluar: string) => Promise<void>;
+  submitSelfAttendance: (input: {
+    petugasId: number;
+    tanggal: string;
+    jadwalId?: number;
+    shiftId?: number;
+    status: AbsensiStatus;
+    masuk: string;
+    pos: string;
+    catatan: string;
+  }) => Promise<{ punctuality: 'Tepat Waktu' | 'Terlambat' | '-' }>;
+  copySchedulesFromDate: (
+    sourceDate: string,
+    targetDate: string
+  ) => Promise<{ created: number; skipped: number }>;
   addPenugasan: (input: Omit<Penugasan, 'id'>) => Promise<void>;
   updatePenugasanStatus: (penugasanId: number, statusBaru: PenugasanStatus) => Promise<void>;
   exportCsv: (type: 'petugas' | 'jadwal' | 'absensi') => void;
@@ -244,8 +266,17 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
       }
     }
     void init();
+    const syncDateOnFocus = () => {
+      if (!document.hidden) {
+        setTodayIso(getRelativeDateStr(0));
+      }
+    };
+    window.addEventListener('focus', syncDateOnFocus);
+    document.addEventListener('visibilitychange', syncDateOnFocus);
     return () => {
       cancelled = true;
+      window.removeEventListener('focus', syncDateOnFocus);
+      document.removeEventListener('visibilitychange', syncDateOnFocus);
     };
   }, []);
 
@@ -371,6 +402,160 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
     [persistLocal, showToast]
   );
 
+  const checkoutAbsensi = useCallback(
+    async (absensiId: number, jamKeluar: string) => {
+      if (!jamKeluar) {
+        throw new Error('Jam pulang wajib diisi.');
+      }
+      await updateAbsensiCheckoutInStore(modeRef.current, absensiId, jamKeluar);
+      persistLocal((prev) => ({
+        ...prev,
+        absensi: prev.absensi.map((a) =>
+          a.id === absensiId ? { ...a, keluar: jamKeluar } : a
+        ),
+      }));
+      showToast(`Jam pulang berhasil dicatat (${jamKeluar} WIB).`, 'success');
+    },
+    [persistLocal, showToast]
+  );
+
+  const submitSelfAttendance = useCallback(
+    async (input: {
+      petugasId: number;
+      tanggal: string;
+      jadwalId?: number;
+      shiftId?: number;
+      status: AbsensiStatus;
+      masuk: string;
+      pos: string;
+      catatan: string;
+    }): Promise<{ punctuality: 'Tepat Waktu' | 'Terlambat' | '-' }> => {
+      const currentDb = dbRef.current;
+      const activeMode = modeRef.current;
+      const state = resolveEmployeeAttendanceState(
+        currentDb.jadwal,
+        currentDb.absensi,
+        input.petugasId,
+        input.tanggal
+      );
+
+      if (state.mode === 'checkout-required') {
+        throw new Error(
+          'Harap catat jam pulang shift aktif terlebih dahulu sebelum absen shift berikutnya.'
+        );
+      }
+      if (state.mode === 'completed-today') {
+        throw new Error(
+          'Anda sudah mencatat kehadiran hari ini. Shift kedua hanya tersedia bila dijadwalkan Admin SDM.'
+        );
+      }
+
+      let targetJadwal: Jadwal;
+      let workingDb = currentDb;
+
+      if (input.jadwalId !== undefined) {
+        if (state.mode !== 'scheduled') {
+          throw new Error('Jadwal tidak tersedia untuk pencatatan absensi.');
+        }
+        const found = state.availableTodayJadwals.find((j) => j.id === input.jadwalId);
+        if (!found) {
+          throw new Error('Jadwal tersebut tidak valid atau sudah memiliki catatan absensi.');
+        }
+        targetJadwal = found;
+      } else {
+        if (state.mode !== 'walk-in') {
+          throw new Error(
+            'Shift dadakan hanya berlaku 1 kali per hari ketika belum ada absensi hari ini.'
+          );
+        }
+        if (!input.shiftId) {
+          throw new Error('Pilih shift kerja terlebih dahulu.');
+        }
+        const createdJadwal = await insertJadwal(activeMode, currentDb, {
+          petugasId: input.petugasId,
+          shiftId: input.shiftId,
+          tanggal: input.tanggal,
+          ket: 'Shift mandiri karyawan',
+        });
+        persistLocal((prev) => ({ ...prev, jadwal: [...prev.jadwal, createdJadwal] }));
+        targetJadwal = createdJadwal;
+        workingDb = { ...currentDb, jadwal: [...currentDb.jadwal, createdJadwal] };
+      }
+
+      const createdAbsensi = await insertAbsensi(activeMode, workingDb, {
+        jadwalId: targetJadwal.id,
+        status: input.status,
+        masuk: input.status === 'Hadir' ? input.masuk : '',
+        keluar: '',
+        ket: formatPosKeterangan(input.pos, input.catatan),
+      });
+      persistLocal((prev) => ({ ...prev, absensi: [...prev.absensi, createdAbsensi] }));
+
+      const shift = lookupsRef.current.shiftById.get(targetJadwal.shiftId);
+      const punctuality = evaluateAttendancePunctuality(createdAbsensi, shift);
+
+      showToast(
+        input.status === 'Hadir'
+          ? `Absensi Hadir tercatat (${punctuality}). Selamat bertugas.`
+          : `Catatan ${input.status} berhasil disimpan ke absensi.`,
+        'success'
+      );
+      return { punctuality };
+    },
+    [persistLocal, showToast]
+  );
+
+  const copySchedulesFromDate = useCallback(
+    async (
+      sourceDate: string,
+      targetDate: string
+    ): Promise<{ created: number; skipped: number }> => {
+      if (!sourceDate || !targetDate) {
+        throw new Error('Tanggal sumber dan tanggal tujuan wajib diisi.');
+      }
+      if (sourceDate === targetDate) {
+        throw new Error('Tanggal sumber dan tanggal tujuan tidak boleh sama.');
+      }
+
+      const plan = planCopySchedules(dbRef.current.jadwal, sourceDate, targetDate);
+      if (plan.sourceEmpty) {
+        throw new Error(`Tidak ditemukan jadwal pada tanggal ${sourceDate}.`);
+      }
+      if (plan.toCreate.length === 0) {
+        throw new Error(
+          `Seluruh jadwal dari ${sourceDate} sudah ada di ${targetDate} (bentrok dicegah).`
+        );
+      }
+
+      let runningDb = dbRef.current;
+      const batchResult = await executeCopyScheduleBatch(plan.toCreate, async (draft) => {
+        const created = await insertJadwal(modeRef.current, runningDb, draft);
+        runningDb = { ...runningDb, jadwal: [...runningDb.jadwal, created] };
+        return created;
+      });
+
+      if (batchResult.created.length > 0) {
+        persistLocal((prev) => ({ ...prev, jadwal: [...prev.jadwal, ...batchResult.created] }));
+      }
+      if (batchResult.error) {
+        throw batchResult.error instanceof Error
+          ? batchResult.error
+          : new Error('Sebagian jadwal gagal disalin ke penyimpanan.');
+      }
+
+      showToast(
+        `${batchResult.created.length} jadwal berhasil disalin ke ${targetDate}${
+          plan.skippedConflicts > 0
+            ? ` (${plan.skippedConflicts} dilewati karena sudah terdaftar)`
+            : ''
+        }.`,
+        'success'
+      );
+      return { created: batchResult.created.length, skipped: plan.skippedConflicts };
+    },
+    [persistLocal, showToast]
+  );
+
   const addPenugasan = useCallback(
     async (input: Omit<Penugasan, 'id'>) => {
       const created = await insertPenugasan(modeRef.current, dbRef.current, input);
@@ -480,6 +665,9 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
       addJadwal,
       deleteJadwal,
       addAbsensi,
+      checkoutAbsensi,
+      submitSelfAttendance,
+      copySchedulesFromDate,
       addPenugasan,
       updatePenugasanStatus,
       exportCsv,
@@ -509,6 +697,9 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
       addJadwal,
       deleteJadwal,
       addAbsensi,
+      checkoutAbsensi,
+      submitSelfAttendance,
+      copySchedulesFromDate,
       addPenugasan,
       updatePenugasanStatus,
       exportCsv,

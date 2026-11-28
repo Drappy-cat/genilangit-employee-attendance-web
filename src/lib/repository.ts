@@ -331,6 +331,20 @@ export async function insertAbsensi(
   };
 }
 
+export async function updateAbsensiCheckoutInStore(
+  mode: StorageMode,
+  absensiId: number,
+  jamKeluar: string
+): Promise<void> {
+  if (mode !== 'supabase') return;
+  const supabase = requireSupabase();
+  const { error } = await supabase
+    .from('absensi')
+    .update({ jam_keluar: jamKeluar || null })
+    .eq('id', absensiId);
+  assertNoError(error);
+}
+
 export async function insertPenugasan(
   mode: StorageMode,
   currentDb: HrisDatabase,

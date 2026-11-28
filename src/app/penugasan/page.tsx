@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { useAuth } from '@/context/AuthContext';
 import { useHris } from '@/context/HrisContext';
 import { DataViewState, EmptyState } from '@/components/DataViewState';
 import { AssignmentStatusBadge, PriorityBadge } from '@/components/StatusBadges';
@@ -17,31 +18,39 @@ const FILTER_OPTIONS: FilterStatus[] = [
 ];
 
 export default function PenugasanPage() {
+  const { session } = useAuth();
   const { db, lookups, openModal, updatePenugasanStatus, showToast } = useHris();
   const [activeFilter, setActiveFilter] = useState<FilterStatus>('Semua');
   const [busyId, setBusyId] = useState<number | null>(null);
 
+  const isEmployee = session?.role === 'karyawan';
+
+  const scopedList = useMemo(() => {
+    if (session?.role !== 'karyawan') return db.penugasan;
+    return db.penugasan.filter((p) => p.petugasId === session.petugasId);
+  }, [db.penugasan, session]);
+
   const counts = useMemo(() => {
     const map: Record<FilterStatus, number> = {
-      Semua: db.penugasan.length,
+      Semua: scopedList.length,
       'Belum Dikerjakan': 0,
       'Sedang Dikerjakan': 0,
       Selesai: 0,
     };
-    for (const p of db.penugasan) {
+    for (const p of scopedList) {
       map[p.status]++;
     }
     return map;
-  }, [db.penugasan]);
+  }, [scopedList]);
 
-  const completionPct = db.penugasan.length
-    ? Math.round((counts.Selesai / db.penugasan.length) * 100)
+  const completionPct = scopedList.length
+    ? Math.round((counts.Selesai / scopedList.length) * 100)
     : 0;
 
   const filteredList = useMemo(() => {
-    if (activeFilter === 'Semua') return db.penugasan;
-    return db.penugasan.filter((p) => p.status === activeFilter);
-  }, [activeFilter, db.penugasan]);
+    if (activeFilter === 'Semua') return scopedList;
+    return scopedList.filter((p) => p.status === activeFilter);
+  }, [activeFilter, scopedList]);
 
   async function handleStatusChange(penId: number, nextStatus: PenugasanStatus) {
     setBusyId(penId);
@@ -59,20 +68,22 @@ export default function PenugasanPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pb-4 border-b border-[#e2e7e2] dark:border-[#234230]">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-[#F1F5F3] tracking-tight">
-            Distribusi & Monitoring Tugas
+            {isEmployee ? 'Tugas Lapangan Saya' : 'Distribusi & Monitoring Tugas'}
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-[#B7C9BE] mt-0.5 tabular-nums">
             {counts.Selesai} dari {counts.Semua} penugasan lapangan telah diselesaikan ({completionPct}%).
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => openModal('penugasan')}
-          className="w-full sm:w-auto bg-forest-700 hover:bg-forest-800 text-white px-4 min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2"
-        >
-          <PlusIcon className="w-4 h-4" />
-          <span>Beri Penugasan Baru</span>
-        </button>
+        {!isEmployee && (
+          <button
+            type="button"
+            onClick={() => openModal('penugasan')}
+            className="w-full sm:w-auto bg-forest-700 hover:bg-forest-800 text-white px-4 min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2"
+          >
+            <PlusIcon className="w-4 h-4" />
+            <span>Beri Penugasan Baru</span>
+          </button>
+        )}
       </div>
 
       <DataViewState>
@@ -121,10 +132,24 @@ export default function PenugasanPage() {
             <div className="bg-white dark:bg-[#102017] rounded-xl border border-[#e2e7e2] dark:border-[#234230]">
               <EmptyState
                 title={`Tidak Ada Penugasan "${activeFilter}"`}
-                description="Belum ada catatan tugas yang sesuai dengan filter status yang dipilih."
-                actionLabel={activeFilter !== 'Semua' ? 'Lihat Semua Tugas' : 'Beri Penugasan Baru'}
-                onAction={() =>
-                  activeFilter !== 'Semua' ? setActiveFilter('Semua') : openModal('penugasan')
+                description={
+                  isEmployee
+                    ? 'Belum ada tugas lapangan untuk Anda pada status yang dipilih.'
+                    : 'Belum ada catatan tugas yang sesuai dengan filter status yang dipilih.'
+                }
+                actionLabel={
+                  activeFilter !== 'Semua'
+                    ? 'Lihat Semua Tugas'
+                    : isEmployee
+                      ? undefined
+                      : 'Beri Penugasan Baru'
+                }
+                onAction={
+                  activeFilter !== 'Semua'
+                    ? () => setActiveFilter('Semua')
+                    : isEmployee
+                      ? undefined
+                      : () => openModal('penugasan')
                 }
               />
             </div>

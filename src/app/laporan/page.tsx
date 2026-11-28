@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useHris } from '@/context/HrisContext';
-import { evaluateAttendancePunctuality } from '@/lib/hris-logic';
+import { evaluateAttendancePunctuality, isDateInRange } from '@/lib/hris-logic';
 import { DataViewState } from '@/components/DataViewState';
 import { PunctualityText } from '@/components/StatusBadges';
 import { GenilangitPineMark, PrintIcon } from '@/components/Icons';
@@ -37,9 +37,54 @@ function formatIndoDate(isoDate: string): string {
 export default function LaporanPage() {
   const { db, lookups, todayIso } = useHris();
   const [reportType, setReportType] = useState<ReportType>('petugas');
-  const printDateText = formatIndoDate(todayIso);
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [filterPetugasId, setFilterPetugasId] = useState('');
 
+  const printDateText = formatIndoDate(todayIso);
   const currentMeta = REPORT_TYPES.find((r) => r.id === reportType) ?? REPORT_TYPES[0];
+  const selectedStaffId = filterPetugasId ? Number(filterPetugasId) : null;
+
+  const filteredData = useMemo(() => {
+    const petugasRows = selectedStaffId
+      ? db.petugas.filter((p) => p.id === selectedStaffId)
+      : db.petugas;
+
+    const jadwalRows = db.jadwal.filter((j) => {
+      if (selectedStaffId && j.petugasId !== selectedStaffId) return false;
+      if ((fromDate || toDate) && !isDateInRange(j.tanggal, fromDate, toDate)) return false;
+      return true;
+    });
+
+    const absensiRows = db.absensi.filter((a) => {
+      const jad = lookups.jadwalById.get(a.jadwalId);
+      if (selectedStaffId && jad?.petugasId !== selectedStaffId) return false;
+      if ((fromDate || toDate) && !isDateInRange(jad?.tanggal ?? '', fromDate, toDate)) {
+        return false;
+      }
+      return true;
+    });
+
+    const penugasanRows = db.penugasan.filter((p) => {
+      if (selectedStaffId && p.petugasId !== selectedStaffId) return false;
+      if ((fromDate || toDate) && !isDateInRange(p.tanggal, fromDate, toDate)) return false;
+      return true;
+    });
+
+    return { petugasRows, jadwalRows, absensiRows, penugasanRows };
+  }, [db.absensi, db.jadwal, db.penugasan, db.petugas, fromDate, lookups.jadwalById, selectedStaffId, toDate]);
+
+  const filterSummaryLabel = useMemo(() => {
+    const parts: string[] = [];
+    if (reportType !== 'petugas' && (fromDate || toDate)) {
+      parts.push(`Periode: ${fromDate || '...'} s/d ${toDate || '...'}`);
+    }
+    if (selectedStaffId) {
+      const name = lookups.petugasById.get(selectedStaffId)?.nama ?? '-';
+      parts.push(`Petugas: ${name}`);
+    }
+    return parts.length > 0 ? parts.join(' | ') : 'Semua Periode & Seluruh Petugas';
+  }, [fromDate, lookups.petugasById, reportType, selectedStaffId, toDate]);
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -64,33 +109,115 @@ export default function LaporanPage() {
 
       <DataViewState>
         <div className="space-y-5 sm:space-y-6">
-          <div
-            className="bg-white dark:bg-[#102017] p-3.5 sm:p-4 rounded-xl border border-[#e2e7e2] dark:border-[#234230] space-y-2.5 lg:space-y-0 lg:flex lg:flex-wrap lg:items-center lg:gap-2.5 no-print"
-            role="group"
-            aria-label="Pilih jenis laporan"
-          >
-            <span className="block text-xs font-bold text-slate-700 dark:text-[#F1F5F3] uppercase tracking-wider lg:mr-1">
-              Pilih Jenis Laporan:
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap gap-2 w-full lg:w-auto">
-              {REPORT_TYPES.map((rep) => {
-                const selected = reportType === rep.id;
-                return (
+          <div className="bg-white dark:bg-[#102017] p-3.5 sm:p-4 rounded-xl border border-[#e2e7e2] dark:border-[#234230] space-y-4 no-print">
+            <div
+              className="space-y-2.5 lg:space-y-0 lg:flex lg:flex-wrap lg:items-center lg:gap-2.5"
+              role="group"
+              aria-label="Pilih jenis laporan"
+            >
+              <span className="block text-xs font-bold text-slate-700 dark:text-[#F1F5F3] uppercase tracking-wider lg:mr-1">
+                Pilih Jenis Laporan:
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap gap-2 w-full lg:w-auto">
+                {REPORT_TYPES.map((rep) => {
+                  const selected = reportType === rep.id;
+                  return (
+                    <button
+                      key={rep.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setReportType(rep.id)}
+                      className={`px-3.5 min-h-[44px] rounded-lg text-xs font-bold text-left sm:text-center transition-colors ${
+                        selected
+                          ? 'bg-forest-950 dark:bg-forest-700 text-white'
+                          : 'bg-white dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-slate-300 dark:border-[#528066] hover:bg-slate-50 dark:hover:bg-[#1E3A2A]'
+                      }`}
+                    >
+                      {rep.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-slate-100 dark:border-[#234230] grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end gap-2.5">
+              <div>
+                <label
+                  htmlFor="laporan-filter-from"
+                  className="block text-[11px] font-bold text-slate-700 dark:text-[#B7C9BE] mb-1 uppercase"
+                >
+                  Dari Tanggal
+                </label>
+                <input
+                  id="laporan-filter-from"
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                  className="w-full lg:w-auto border border-slate-300 dark:border-[#528066] bg-slate-50 dark:bg-[#09130D] rounded-lg px-3 min-h-[44px] text-base sm:text-xs text-slate-900 dark:text-[#F1F5F3]"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="laporan-filter-to"
+                  className="block text-[11px] font-bold text-slate-700 dark:text-[#B7C9BE] mb-1 uppercase"
+                >
+                  Sampai Tanggal
+                </label>
+                <input
+                  id="laporan-filter-to"
+                  type="date"
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  className="w-full lg:w-auto border border-slate-300 dark:border-[#528066] bg-slate-50 dark:bg-[#09130D] rounded-lg px-3 min-h-[44px] text-base sm:text-xs text-slate-900 dark:text-[#F1F5F3]"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="laporan-filter-staff"
+                  className="block text-[11px] font-bold text-slate-700 dark:text-[#B7C9BE] mb-1 uppercase"
+                >
+                  Petugas
+                </label>
+                <select
+                  id="laporan-filter-staff"
+                  value={filterPetugasId}
+                  onChange={(e) => setFilterPetugasId(e.target.value)}
+                  className="w-full lg:w-auto border border-slate-300 dark:border-[#528066] bg-slate-50 dark:bg-[#09130D] rounded-lg px-3 min-h-[44px] text-base sm:text-xs font-semibold text-slate-900 dark:text-[#F1F5F3]"
+                >
+                  <option value="">Semua Petugas</option>
+                  {db.petugas.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nama}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 sm:flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!todayIso) return;
+                    setFromDate(`${todayIso.slice(0, 7)}-01`);
+                    setToDate(todayIso);
+                  }}
+                  className="px-3.5 min-h-[44px] rounded-lg bg-slate-100 dark:bg-[#162B1F] hover:bg-slate-200 dark:hover:bg-[#1E3A2A] border border-transparent dark:border-[#528066] text-xs font-bold text-slate-800 dark:text-[#F1F5F3] transition-colors"
+                >
+                  Bulan Ini
+                </button>
+                {(fromDate || toDate || filterPetugasId) && (
                   <button
-                    key={rep.id}
                     type="button"
-                    aria-pressed={selected}
-                    onClick={() => setReportType(rep.id)}
-                    className={`px-3.5 min-h-[44px] rounded-lg text-xs font-bold text-left sm:text-center transition-colors ${
-                      selected
-                        ? 'bg-forest-950 dark:bg-forest-700 text-white'
-                        : 'bg-white dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-slate-300 dark:border-[#528066] hover:bg-slate-50 dark:hover:bg-[#1E3A2A]'
-                    }`}
+                    onClick={() => {
+                      setFromDate('');
+                      setToDate('');
+                      setFilterPetugasId('');
+                    }}
+                    className="px-3.5 min-h-[44px] rounded-lg bg-white dark:bg-[#102017] hover:bg-slate-100 dark:hover:bg-[#162B1F] border border-slate-300 dark:border-[#528066] text-xs font-bold text-slate-800 dark:text-[#F1F5F3] transition-colors"
                   >
-                    {rep.label}
+                    Reset
                   </button>
-                );
-              })}
+                )}
+              </div>
             </div>
           </div>
 
@@ -119,14 +246,16 @@ export default function LaporanPage() {
                 <div className="font-bold text-slate-900 dark:text-[#F1F5F3] text-sm">
                   {currentMeta.heading}
                 </div>
+                <div className="font-semibold text-slate-800 dark:text-[#F1F5F3]">
+                  {filterSummaryLabel}
+                </div>
                 <div>Tanggal Cetak: {printDateText || '-'}</div>
-                <div>Dicetak oleh: Administrator SDM</div>
               </div>
             </div>
 
             <div className="md:hidden print:hidden space-y-2.5 text-xs">
               {reportType === 'petugas' &&
-                db.petugas.map((p, idx) => {
+                filteredData.petugasRows.map((p, idx) => {
                   const jab = lookups.jabatanById.get(p.jabatanId)?.nama ?? '-';
                   return (
                     <div
@@ -152,7 +281,7 @@ export default function LaporanPage() {
                 })}
 
               {reportType === 'jadwal' &&
-                db.jadwal.map((j, idx) => {
+                filteredData.jadwalRows.map((j, idx) => {
                   const pet = lookups.petugasById.get(j.petugasId)?.nama ?? '-';
                   const shf = lookups.shiftById.get(j.shiftId);
                   return (
@@ -177,7 +306,7 @@ export default function LaporanPage() {
                 })}
 
               {reportType === 'absensi' &&
-                db.absensi.map((a, idx) => {
+                filteredData.absensiRows.map((a, idx) => {
                   const jad = lookups.jadwalById.get(a.jadwalId);
                   const pet = jad ? lookups.petugasById.get(jad.petugasId)?.nama ?? '-' : '-';
                   const shf = jad ? lookups.shiftById.get(jad.shiftId) : undefined;
@@ -206,7 +335,7 @@ export default function LaporanPage() {
                 })}
 
               {reportType === 'penugasan' &&
-                db.penugasan.map((p, idx) => {
+                filteredData.penugasanRows.map((p, idx) => {
                   const t = lookups.tugasById.get(p.tugasId);
                   const pet = lookups.petugasById.get(p.petugasId)?.nama ?? '-';
                   return (
@@ -248,7 +377,7 @@ export default function LaporanPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-[#234230] text-slate-800 dark:text-[#F1F5F3]">
-                    {db.petugas.map((p, idx) => {
+                    {filteredData.petugasRows.map((p, idx) => {
                       const jab = lookups.jabatanById.get(p.jabatanId)?.nama ?? '-';
                       return (
                         <tr key={p.id}>
@@ -291,7 +420,7 @@ export default function LaporanPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-[#234230] text-slate-800 dark:text-[#F1F5F3]">
-                    {db.jadwal.map((j, idx) => {
+                    {filteredData.jadwalRows.map((j, idx) => {
                       const pet = lookups.petugasById.get(j.petugasId)?.nama ?? '-';
                       const shf = lookups.shiftById.get(j.shiftId);
                       return (
@@ -333,7 +462,7 @@ export default function LaporanPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-[#234230] text-slate-800 dark:text-[#F1F5F3]">
-                    {db.absensi.map((a, idx) => {
+                    {filteredData.absensiRows.map((a, idx) => {
                       const jad = lookups.jadwalById.get(a.jadwalId);
                       const pet = jad ? lookups.petugasById.get(jad.petugasId)?.nama ?? '-' : '-';
                       const shf = jad ? lookups.shiftById.get(jad.shiftId) : undefined;
@@ -381,7 +510,7 @@ export default function LaporanPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 dark:divide-[#234230] text-slate-800 dark:text-[#F1F5F3]">
-                    {db.penugasan.map((p, idx) => {
+                    {filteredData.penugasanRows.map((p, idx) => {
                       const t = lookups.tugasById.get(p.tugasId);
                       const pet = lookups.petugasById.get(p.petugasId)?.nama ?? '-';
                       return (
@@ -411,10 +540,14 @@ export default function LaporanPage() {
             </div>
 
             <div className="text-right text-xs font-bold text-slate-800 dark:text-[#F1F5F3] tabular-nums">
-              {reportType === 'petugas' && `Total Petugas: ${db.petugas.length} Orang`}
-              {reportType === 'jadwal' && `Total Jadwal Terjadwal: ${db.jadwal.length} Shift`}
-              {reportType === 'absensi' && `Total Absensi: ${db.absensi.length} Catatan`}
-              {reportType === 'penugasan' && `Total Penugasan: ${db.penugasan.length} Tugas`}
+              {reportType === 'petugas' &&
+                `Total Petugas Ditampilkan: ${filteredData.petugasRows.length} Orang`}
+              {reportType === 'jadwal' &&
+                `Total Jadwal Ditampilkan: ${filteredData.jadwalRows.length} Shift`}
+              {reportType === 'absensi' &&
+                `Total Absensi Ditampilkan: ${filteredData.absensiRows.length} Catatan`}
+              {reportType === 'penugasan' &&
+                `Total Penugasan Ditampilkan: ${filteredData.penugasanRows.length} Tugas`}
             </div>
 
             <div className="pt-6 sm:pt-8 grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs text-slate-800 dark:text-[#F1F5F3]">
