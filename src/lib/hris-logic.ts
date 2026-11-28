@@ -1,4 +1,11 @@
-import type { Absensi, HrisDatabase, Jadwal, Shift } from '@/types/hris';
+import type {
+  Absensi,
+  EmployeeAttendanceState,
+  HrisDatabase,
+  Jadwal,
+  Petugas,
+  Shift,
+} from '@/types/hris';
 
 /**
  * Formats a date relative to today (in local timezone) as YYYY-MM-DD.
@@ -259,4 +266,159 @@ function normalizePenugasanStatus(
 ): 'Belum Dikerjakan' | 'Sedang Dikerjakan' | 'Selesai' {
   if (val === 'Sedang Dikerjakan' || val === 'Selesai') return val;
   return 'Belum Dikerjakan';
+}
+
+export const POS_JAGA_OPTIONS = [
+  'Loket Utama',
+  'Gardu Pandang',
+  'Jalur Trekking',
+  'Area Parkir',
+  'Pos Keamanan',
+  'Kebersihan Area',
+  'Kantor Admin',
+] as const;
+
+export function extractPhonePin4(phone: string | null | undefined): string | null {
+  const digits = String(phone ?? '').replace(/\D/g, '');
+  if (digits.length < 4) return null;
+  return digits.slice(-4);
+}
+
+export function verifyEmployeeCredentials(
+  petugasList: Petugas[],
+  petugasId: number,
+  pinInput: string
+): { ok: true; petugas: Petugas } | { ok: false; error: string } {
+  const staff = petugasList.find((p) => p.id === petugasId);
+  if (!staff) {
+    return { ok: false, error: 'Nama petugas tidak ditemukan dalam daftar.' };
+  }
+  if (staff.status !== 'Aktif') {
+    return {
+      ok: false,
+      error: 'Status petugas tidak aktif. Hubungi Admin SDM untuk mengaktifkan kembali.',
+    };
+  }
+  const expectedPin = extractPhonePin4(staff.hp);
+  if (expectedPin !== null) {
+    const cleanInput = pinInput.replace(/\D/g, '');
+    if (cleanInput !== expectedPin) {
+      return {
+        ok: false,
+        error: '4 digit terakhir No. HP tidak cocok dengan data petugas.',
+      };
+    }
+  }
+  return { ok: true, petugas: staff };
+}
+
+export function formatPosKeterangan(pos: string, catatan: string): string {
+  const cleanPos = pos.trim();
+  const cleanNote = catatan.trim();
+  if (!cleanPos) return cleanNote;
+  const tag = `[Pos: ${cleanPos}]`;
+  if (!cleanNote) return tag;
+  if (cleanNote.startsWith('[Pos:')) return cleanNote;
+  return `${tag} ${cleanNote}`;
+}
+
+export function formatCurrentTimeWib(baseDate = new Date()): string {
+  const formatted = new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Jakarta',
+  }).format(baseDate);
+  return formatted.replace('.', ':');
+}
+
+export function resolveEmployeeAttendanceState(
+  jadwalList: Jadwal[],
+  absensiList: Absensi[],
+  petugasId: number,
+  todayIso: string
+): EmployeeAttendanceState {
+  if (!todayIso) {
+    return { mode: 'walk-in', hasAttendanceToday: false };
+  }
+
+  const todayJadwals = jadwalList.filter(
+    (j) => j.petugasId === petugasId && j.tanggal === todayIso
+  );
+  const absensiByJadwal = new Map<number, Absensi>();
+  for (const a of absensiList) {
+    absensiByJadwal.set(a.jadwalId, a);
+  }
+
+  const todayAbsensis: Absensi[] = [];
+  const availableTodayJadwals: Jadwal[] = [];
+
+  for (const jad of todayJadwals) {
+    const abs = absensiByJadwal.get(jad.id);
+    if (abs) {
+      todayAbsensis.push(abs);
+      if (abs.status === 'Hadir' && !abs.keluar) {
+        return { mode: 'checkout-required', activeAbsensi: abs, activeJadwal: jad };
+      }
+    } else {
+      availableTodayJadwals.push(jad);
+    }
+  }
+
+  if (availableTodayJadwals.length > 0) {
+    return { mode: 'scheduled', availableTodayJadwals };
+  }
+
+  if (todayAbsensis.length > 0) {
+    return { mode: 'completed-today', todayAbsensis };
+  }
+
+  return { mode: 'walk-in', hasAttendanceToday: false };
+}
+
+export function planCopySchedules(
+  jadwalList: Jadwal[],
+  sourceDate: string,
+  targetDate: string
+): {
+  toCreate: Omit<Jadwal, 'id'>[];
+  skippedConflicts: number;
+  sourceEmpty: boolean;
+} {
+  const sourceJadwals = jadwalList.filter((j) => j.tanggal === sourceDate);
+  if (sourceJadwals.length === 0) {
+    return { toCreate: [], skippedConflicts: 0, sourceEmpty: true };
+  }
+
+  const simulatedList: Jadwal[] = [...jadwalList];
+  const toCreate: Omit<Jadwal, 'id'>[] = [];
+  let skippedConflicts = 0;
+
+  for (const src of sourceJadwals) {
+    if (hasScheduleConflict(simulatedList, src.petugasId, targetDate, src.shiftId)) {
+      skippedConflicts++;
+      continue;
+    }
+    const draft: Omit<Jadwal, 'id'> = {
+      petugasId: src.petugasId,
+      shiftId: src.shiftId,
+      tanggal: targetDate,
+      ket: src.ket,
+    };
+    toCreate.push(draft);
+    simulatedList.push({ id: -toCreate.length, ...draft });
+  }
+
+  return { toCreate, skippedConflicts, sourceEmpty: false };
+}
+
+export function isDateInRange(
+  dateStr: string,
+  fromDate?: string,
+  toDate?: string
+): boolean {
+  if (!dateStr) return false;
+  if (fromDate && dateStr < fromDate) return false;
+  if (toDate && dateStr > toDate) return false;
+  return true;
 }
