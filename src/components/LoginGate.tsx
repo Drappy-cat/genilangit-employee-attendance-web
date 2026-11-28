@@ -1,0 +1,346 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
+import { useHris } from '@/context/HrisContext';
+import { useTheme } from '@/context/ThemeContext';
+import { extractPhonePin4, getInitials } from '@/lib/hris-logic';
+import { getAvatarToneClass } from '@/components/StatusBadges';
+import {
+  CheckIcon,
+  GenilangitPineMark,
+  MoonIcon,
+  SearchIcon,
+  SunIcon,
+  WarningIcon,
+} from '@/components/Icons';
+
+const EMPLOYEE_ALLOWED_PATHS = new Set(['/absensi', '/jadwal', '/penugasan']);
+
+export function LoginGate() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { lookups, showToast } = useHris();
+  const { loginAsEmployee, loginAsAdmin } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+
+  const [activeTab, setActiveTab] = useState<'karyawan' | 'admin'>('karyawan');
+  const [searchText, setSearchText] = useState('');
+  const [selectedId, setSelectedId] = useState<number>(lookups.activePetugas[0]?.id ?? 0);
+  const [pinInput, setPinInput] = useState('');
+  const [adminCode, setAdminCode] = useState('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const filteredStaff = useMemo(() => {
+    const q = searchText.trim().toLowerCase();
+    if (!q) return lookups.activePetugas;
+    return lookups.activePetugas.filter((p) => {
+      const jab = lookups.jabatanById.get(p.jabatanId)?.nama.toLowerCase() ?? '';
+      return p.nama.toLowerCase().includes(q) || jab.includes(q);
+    });
+  }, [lookups.activePetugas, lookups.jabatanById, searchText]);
+
+  const effectiveSelectedId = useMemo(() => {
+    if (filteredStaff.some((p) => p.id === selectedId)) return selectedId;
+    return filteredStaff[0]?.id ?? 0;
+  }, [filteredStaff, selectedId]);
+
+  const selectedPetugas = lookups.petugasById.get(effectiveSelectedId);
+  const requiredPin4 = extractPhonePin4(selectedPetugas?.hp);
+
+  function handleTabChange(nextTab: 'karyawan' | 'admin') {
+    setActiveTab(nextTab);
+    setErrorMsg(null);
+  }
+
+  function handleEmployeeSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!effectiveSelectedId) {
+      setErrorMsg('Pilih nama petugas aktif terlebih dahulu.');
+      return;
+    }
+    const res = loginAsEmployee(effectiveSelectedId, pinInput);
+    if (!res.ok) {
+      setErrorMsg(res.error);
+      return;
+    }
+    showToast(`Selamat bertugas, ${selectedPetugas?.nama ?? 'Petugas'}.`, 'success');
+    if (!EMPLOYEE_ALLOWED_PATHS.has(pathname)) {
+      router.replace('/absensi');
+    }
+  }
+
+  function handleAdminSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const res = loginAsAdmin(adminCode);
+    if (!res.ok) {
+      setErrorMsg(res.error);
+      return;
+    }
+    showToast('Masuk sebagai Administrator SDM.', 'success');
+  }
+
+  return (
+    <div className="min-h-dvh flex flex-col justify-between bg-[var(--bg-canvas)] text-[var(--text-primary)] px-4 py-6 sm:px-6">
+      <div className="max-w-lg w-full mx-auto flex justify-end">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-pressed={theme === 'dark'}
+          aria-label={theme === 'dark' ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'}
+          className="inline-flex items-center gap-2 px-3 min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 dark:border-[#528066] bg-white dark:bg-[#102017] text-slate-800 dark:text-[#F1F5F3] hover:bg-slate-100 dark:hover:bg-[#162B1F] text-xs font-bold transition-colors"
+        >
+          {theme === 'dark' ? (
+            <>
+              <SunIcon className="w-4 h-4 text-amber-300" />
+              <span>Mode Terang</span>
+            </>
+          ) : (
+            <>
+              <MoonIcon className="w-4 h-4 text-forest-800" />
+              <span>Mode Gelap</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      <main id="main-content" className="max-w-lg w-full mx-auto my-4 sm:my-6">
+        <section className="bg-white dark:bg-[#102017] rounded-2xl border border-[#e2e7e2] dark:border-[#234230] shadow-sm overflow-hidden">
+          <div className="bg-forest-950 dark:bg-[#123320] border-b border-transparent dark:border-[#2F6143] px-5 py-5 sm:px-6 text-white flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-forest-800 dark:bg-forest-700 text-emerald-100 flex items-center justify-center shrink-0">
+              <GenilangitPineMark className="w-6 h-6" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">
+                Portal Masuk GENILANGIT HRIS
+              </h1>
+              <p className="text-xs text-emerald-100 mt-0.5">
+                Wisata Alam Genilangit, Kec. Poncol, Kab. Magetan
+              </p>
+            </div>
+          </div>
+
+          <div className="p-5 sm:p-6 space-y-5">
+            <div
+              role="tablist"
+              aria-label="Pilih peran masuk aplikasi"
+              className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-[#09130D] border border-slate-200 dark:border-[#234230]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'karyawan'}
+                onClick={() => handleTabChange('karyawan')}
+                className={`min-h-[44px] rounded-lg text-xs font-bold transition-colors ${
+                  activeTab === 'karyawan'
+                    ? 'bg-white dark:bg-[#162B1F] text-forest-900 dark:text-[#A7F3D0] shadow-xs border border-slate-200 dark:border-[#528066]'
+                    : 'text-slate-700 dark:text-[#B7C9BE] hover:text-slate-950 dark:hover:text-[#F1F5F3]'
+                }`}
+              >
+                Karyawan (Absensi)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'admin'}
+                onClick={() => handleTabChange('admin')}
+                className={`min-h-[44px] rounded-lg text-xs font-bold transition-colors ${
+                  activeTab === 'admin'
+                    ? 'bg-white dark:bg-[#162B1F] text-forest-900 dark:text-[#A7F3D0] shadow-xs border border-slate-200 dark:border-[#528066]'
+                    : 'text-slate-700 dark:text-[#B7C9BE] hover:text-slate-950 dark:hover:text-[#F1F5F3]'
+                }`}
+              >
+                Admin SDM
+              </button>
+            </div>
+
+            {errorMsg && (
+              <div
+                role="alert"
+                className="bg-rose-50 dark:bg-[#3B0D18] border border-rose-300 dark:border-rose-700 text-rose-900 dark:text-[#FECDD3] px-3.5 py-2.5 rounded-lg text-xs font-semibold flex items-start gap-2"
+              >
+                <WarningIcon className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            {activeTab === 'karyawan' ? (
+              <form onSubmit={handleEmployeeSubmit} className="space-y-4">
+                <div>
+                  <label
+                    htmlFor="login-search-staff"
+                    className="block text-xs font-bold text-slate-800 dark:text-[#F1F5F3] mb-1.5"
+                  >
+                    1. Cari & Pilih Nama Petugas Aktif
+                  </label>
+                  <div className="relative">
+                    <SearchIcon className="w-4 h-4 text-slate-600 dark:text-[#B7C9BE] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      id="login-search-staff"
+                      type="text"
+                      value={searchText}
+                      onChange={(e) => {
+                        setSearchText(e.target.value);
+                        setErrorMsg(null);
+                      }}
+                      placeholder="Ketik nama atau jabatan..."
+                      className="w-full pl-10 pr-3 min-h-[44px] rounded-lg border border-slate-300 dark:border-[#528066] bg-slate-50 dark:bg-[#09130D] text-base sm:text-xs text-slate-900 dark:text-[#F1F5F3]"
+                    />
+                  </div>
+                </div>
+
+                <div
+                  role="radiogroup"
+                  aria-label="Daftar petugas aktif"
+                  className="max-h-56 overflow-y-auto rounded-xl border border-slate-200 dark:border-[#234230] divide-y divide-slate-100 dark:divide-[#234230] bg-[#fafbfa] dark:bg-[#09130D]"
+                >
+                  {filteredStaff.length === 0 ? (
+                    <p className="p-4 text-xs text-center text-slate-600 dark:text-[#B7C9BE]">
+                      Tidak ada petugas aktif yang cocok dengan pencarian Anda.
+                    </p>
+                  ) : (
+                    filteredStaff.map((p) => {
+                      const selected = p.id === effectiveSelectedId;
+                      const jab = lookups.jabatanById.get(p.jabatanId)?.nama ?? '-';
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => {
+                            setSelectedId(p.id);
+                            setErrorMsg(null);
+                          }}
+                          className={`w-full px-3.5 py-2.5 min-h-[48px] flex items-center justify-between gap-3 text-left transition-colors ${
+                            selected
+                              ? 'bg-emerald-50 dark:bg-[#0A3622] text-slate-950 dark:text-[#F1F5F3]'
+                              : 'hover:bg-white dark:hover:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-8 h-8 rounded-full font-bold text-[11px] flex items-center justify-center shrink-0 ${getAvatarToneClass(
+                                p.jabatanId
+                              )}`}
+                            >
+                              {getInitials(p.nama)}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-xs font-bold truncate">{p.nama}</p>
+                              <p className="text-[11px] text-slate-600 dark:text-[#B7C9BE] truncate">
+                                {jab}
+                              </p>
+                            </div>
+                          </div>
+                          {selected && (
+                            <span className="w-6 h-6 rounded-full bg-forest-700 text-white flex items-center justify-center shrink-0">
+                              <CheckIcon className="w-3.5 h-3.5" />
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="login-employee-pin"
+                    className="block text-xs font-bold text-slate-800 dark:text-[#F1F5F3] mb-1.5"
+                  >
+                    2. Verifikasi 4 Digit Akhir No. HP
+                  </label>
+                  {requiredPin4 ? (
+                    <input
+                      id="login-employee-pin"
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={4}
+                      required
+                      value={pinInput}
+                      onChange={(e) => {
+                        setPinInput(e.target.value.replace(/\D/g, '').slice(0, 4));
+                        setErrorMsg(null);
+                      }}
+                      placeholder="Masukkan 4 angka terakhir No. HP"
+                      className="w-full px-3 min-h-[44px] rounded-lg border border-slate-300 dark:border-[#528066] bg-white dark:bg-[#09130D] text-base sm:text-xs font-mono tracking-widest text-slate-900 dark:text-[#F1F5F3]"
+                    />
+                  ) : (
+                    <p className="p-3 rounded-lg bg-slate-50 dark:bg-[#162B1F] border border-slate-200 dark:border-[#234230] text-xs text-slate-700 dark:text-[#B7C9BE]">
+                      Nomor HP petugas ini belum terisi 4 digit pada master data. Masuk dapat dilakukan langsung dengan memilih nama.
+                    </p>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={!effectiveSelectedId}
+                  className="w-full min-h-[44px] rounded-lg bg-forest-700 hover:bg-forest-800 disabled:opacity-60 text-white text-xs sm:text-sm font-bold transition-colors"
+                >
+                  Masuk ke Sesi Absensi Karyawan
+                </button>
+
+                <div className="p-3 rounded-lg bg-[#fafbfa] dark:bg-[#162B1F] border border-slate-200 dark:border-[#234230] text-[11px] text-slate-600 dark:text-[#B7C9BE] leading-relaxed">
+                  <strong className="text-slate-900 dark:text-[#F1F5F3]">
+                    Contoh Uji Coba Cepat:
+                  </strong>{' '}
+                  Pilih <span className="font-semibold">Budi Santoso</span> (4 digit akhir HP:{' '}
+                  <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">7890</code>
+                  ) atau <span className="font-semibold">Siti Rahayu</span> (
+                  <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">6789</code>
+                  ).
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleAdminSubmit} className="space-y-4">
+                <div>
+                  <label
+                    htmlFor="login-admin-passcode"
+                    className="block text-xs font-bold text-slate-800 dark:text-[#F1F5F3] mb-1.5"
+                  >
+                    Kode Akses Pengelola / Admin SDM *
+                  </label>
+                  <input
+                    id="login-admin-passcode"
+                    type="password"
+                    required
+                    value={adminCode}
+                    onChange={(e) => {
+                      setAdminCode(e.target.value);
+                      setErrorMsg(null);
+                    }}
+                    placeholder="Masukkan kode akses Admin SDM"
+                    className="w-full px-3 min-h-[44px] rounded-lg border border-slate-300 dark:border-[#528066] bg-white dark:bg-[#09130D] text-base sm:text-xs font-mono text-slate-900 dark:text-[#F1F5F3]"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full min-h-[44px] rounded-lg bg-forest-700 hover:bg-forest-800 text-white text-xs sm:text-sm font-bold transition-colors"
+                >
+                  Masuk ke Panel Admin SDM
+                </button>
+
+                <div className="p-3 rounded-lg bg-[#fafbfa] dark:bg-[#162B1F] border border-slate-200 dark:border-[#234230] text-[11px] text-slate-600 dark:text-[#B7C9BE] leading-relaxed">
+                  <strong className="text-slate-900 dark:text-[#F1F5F3]">
+                    Kode Akses Simulasi Default:
+                  </strong>{' '}
+                  <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">
+                    GENILANGIT2026
+                  </code>{' '}
+                  (untuk mengakses seluruh manajemen petugas, jadwal, laporan PDF, dan Sinkronisasi MS Access).
+                </div>
+              </form>
+            )}
+          </div>
+        </section>
+      </main>
+
+      <p className="max-w-lg w-full mx-auto text-center text-[11px] text-slate-600 dark:text-[#B7C9BE] leading-relaxed">
+        Sesi login berjalan di browser untuk memisahkan alur operasional harian Karyawan dan Admin SDM tanpa mengubah struktur 7 tabel GENILANGIT_HRIS.accdb.
+      </p>
+    </div>
+  );
+}

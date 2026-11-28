@@ -2,10 +2,12 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
 import { useHris } from '@/context/HrisContext';
 import { useTheme } from '@/context/ThemeContext';
-import { getUnverifiedSchedules } from '@/lib/hris-logic';
+import { getInitials, getUnverifiedSchedules } from '@/lib/hris-logic';
+import { AuthRouteGuard } from '@/components/AuthRouteGuard';
 import {
   BookIcon,
   BriefcaseIcon,
@@ -17,6 +19,7 @@ import {
   GenilangitPineMark,
   IdCardIcon,
   ListCheckIcon,
+  LogoutIcon,
   MenuIcon,
   MoonIcon,
   RefreshIcon,
@@ -25,6 +28,7 @@ import {
   SunIcon,
 } from '@/components/Icons';
 import { LiveClock } from '@/components/LiveClock';
+import { LoginGate } from '@/components/LoginGate';
 import { OverlayHosts } from '@/components/OverlayHosts';
 import { ToastContainer } from '@/components/ToastContainer';
 
@@ -42,8 +46,12 @@ const OUTPUT_NAV: NavItem[] = [
   { href: '/panduan', label: 'Panduan & Access', shortLabel: 'Panduan', icon: BookIcon },
 ];
 
+const EMPLOYEE_ALLOWED_PATHS = new Set(['/absensi', '/jadwal', '/penugasan']);
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { session, isReady, logout } = useAuth();
   const { db, lookups, todayIso, mode, openModal, resetSimulationData } = useHris();
   const { theme, toggleTheme } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -88,56 +96,136 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     [db.penugasan]
   );
 
-  const primaryNav: NavItem[] = [
-    { href: '/', label: 'Dashboard', shortLabel: 'Ringkas', icon: DashboardIcon, badge: null },
-    {
-      href: '/petugas',
-      label: 'Data Petugas',
-      shortLabel: 'Petugas',
-      icon: IdCardIcon,
-      badge: String(lookups.activePetugas.length),
-      badgeTone: 'bg-slate-100 text-slate-800 dark:bg-[#162B1F] dark:text-[#F1F5F3]',
-    },
-    {
-      href: '/jabatan-shift',
-      label: 'Jabatan & Shift',
-      shortLabel: 'Jabatan',
-      icon: BriefcaseIcon,
-      badge: null,
-    },
-    {
-      href: '/jadwal',
-      label: 'Jadwal Kerja',
-      shortLabel: 'Jadwal',
-      icon: CalendarIcon,
-      badge: 'Hari Ini',
-      badgeTone: 'bg-emerald-100 text-emerald-900 dark:bg-[#0A3622] dark:text-[#A7F3D0]',
-    },
-    {
-      href: '/absensi',
-      label: 'Absensi & Kehadiran',
-      shortLabel: 'Absensi',
-      icon: ClipboardUserIcon,
-      badge: `${unverifiedCount} Verif`,
-      badgeTone: 'bg-amber-100 text-amber-900 dark:bg-[#2E1E08] dark:text-[#FDE68A]',
-    },
-    {
-      href: '/penugasan',
-      label: 'Distribusi Penugasan',
-      shortLabel: 'Tugas',
-      icon: ListCheckIcon,
-      badge: String(pendingTasksCount),
-      badgeTone: 'bg-rose-100 text-rose-900 dark:bg-[#3B0D18] dark:text-[#FECDD3]',
-    },
-  ];
+  const currentEmployee =
+    session?.role === 'karyawan' ? lookups.petugasById.get(session.petugasId) : undefined;
 
-  const bottomNavItems = [
-    primaryNav[0],
-    primaryNav[1],
-    primaryNav[3],
-    primaryNav[4],
-    primaryNav[5],
-  ];
+  const myPendingTasksCount = useMemo(() => {
+    if (session?.role !== 'karyawan') return 0;
+    return db.penugasan.filter(
+      (p) => p.petugasId === session.petugasId && p.status !== 'Selesai'
+    ).length;
+  }, [db.penugasan, session]);
+
+  useEffect(() => {
+    if (isReady && session?.role === 'karyawan' && pathname === '/') {
+      router.replace('/absensi');
+    }
+  }, [isReady, pathname, router, session]);
+
+  if (!isReady) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className="min-h-dvh flex items-center justify-center p-6 bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+      >
+        <div className="bg-white dark:bg-[#102017] border border-[#e2e7e2] dark:border-[#234230] rounded-xl px-6 py-5 text-center space-y-2 max-w-sm w-full">
+          <div className="w-10 h-10 rounded-lg bg-forest-950 dark:bg-forest-700 text-white flex items-center justify-center mx-auto">
+            <GenilangitPineMark className="w-5 h-5" />
+          </div>
+          <p className="text-sm font-bold text-slate-900 dark:text-[#F1F5F3]">
+            Menyiapkan Sesi GENILANGIT HRIS...
+          </p>
+          <p className="text-xs text-slate-600 dark:text-[#B7C9BE]">
+            Memuat data personel dan jadwal operasional.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <>
+        <LoginGate />
+        <ToastContainer />
+      </>
+    );
+  }
+
+  const isAdmin = session.role === 'admin';
+  const isRedirectingEmployeeHome = !isAdmin && pathname === '/';
+  const isBlockedEmployeeRoute =
+    !isAdmin && pathname !== '/' && !EMPLOYEE_ALLOWED_PATHS.has(pathname);
+
+  const primaryNav: NavItem[] = isAdmin
+    ? [
+        { href: '/', label: 'Dashboard', shortLabel: 'Ringkas', icon: DashboardIcon, badge: null },
+        {
+          href: '/petugas',
+          label: 'Data Petugas',
+          shortLabel: 'Petugas',
+          icon: IdCardIcon,
+          badge: String(lookups.activePetugas.length),
+          badgeTone: 'bg-slate-100 text-slate-800 dark:bg-[#162B1F] dark:text-[#F1F5F3]',
+        },
+        {
+          href: '/jabatan-shift',
+          label: 'Jabatan & Shift',
+          shortLabel: 'Jabatan',
+          icon: BriefcaseIcon,
+          badge: null,
+        },
+        {
+          href: '/jadwal',
+          label: 'Jadwal Kerja',
+          shortLabel: 'Jadwal',
+          icon: CalendarIcon,
+          badge: 'Hari Ini',
+          badgeTone: 'bg-emerald-100 text-emerald-900 dark:bg-[#0A3622] dark:text-[#A7F3D0]',
+        },
+        {
+          href: '/absensi',
+          label: 'Absensi & Kehadiran',
+          shortLabel: 'Absensi',
+          icon: ClipboardUserIcon,
+          badge: `${unverifiedCount} Verif`,
+          badgeTone: 'bg-amber-100 text-amber-900 dark:bg-[#2E1E08] dark:text-[#FDE68A]',
+        },
+        {
+          href: '/penugasan',
+          label: 'Distribusi Penugasan',
+          shortLabel: 'Tugas',
+          icon: ListCheckIcon,
+          badge: String(pendingTasksCount),
+          badgeTone: 'bg-rose-100 text-rose-900 dark:bg-[#3B0D18] dark:text-[#FECDD3]',
+        },
+      ]
+    : [
+        {
+          href: '/absensi',
+          label: 'Absensi Saya',
+          shortLabel: 'Absensi',
+          icon: ClipboardUserIcon,
+          badge: 'Hari Ini',
+          badgeTone: 'bg-emerald-100 text-emerald-900 dark:bg-[#0A3622] dark:text-[#A7F3D0]',
+        },
+        {
+          href: '/jadwal',
+          label: 'Jadwal Saya',
+          shortLabel: 'Jadwal',
+          icon: CalendarIcon,
+          badge: null,
+        },
+        {
+          href: '/penugasan',
+          label: 'Tugas Saya',
+          shortLabel: 'Tugas',
+          icon: ListCheckIcon,
+          badge: String(myPendingTasksCount),
+          badgeTone: 'bg-rose-100 text-rose-900 dark:bg-[#3B0D18] dark:text-[#FECDD3]',
+        },
+      ];
+
+  const bottomNavItems = isAdmin
+    ? [primaryNav[0], primaryNav[1], primaryNav[3], primaryNav[4], primaryNav[5]]
+    : primaryNav;
+
+  const userDisplayName = isAdmin ? 'Admin SDM' : currentEmployee?.nama ?? 'Karyawan';
+  const userSubLabel = isAdmin
+    ? 'Pengelola Wisata'
+    : lookups.jabatanById.get(currentEmployee?.jabatanId ?? 0)?.nama ?? 'Petugas Wisata';
+  const userInitials = isAdmin ? 'AD' : getInitials(userDisplayName);
 
   const renderNavItems = (items: NavItem[], collapsed: boolean) =>
     items.map((item) => {
@@ -202,7 +290,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 GENILANGIT HRIS
               </p>
               <p className="text-[11px] text-slate-600 dark:text-[#B7C9BE] font-medium truncate">
-                Administrasi SDM Wisata
+                {isAdmin ? 'Administrasi SDM Wisata' : 'Portal Sesi Karyawan'}
               </p>
             </div>
           </div>
@@ -231,39 +319,45 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <nav aria-label="Navigasi utama" className="flex-1 p-2.5 space-y-1 overflow-y-auto">
           {!collapsed && (
             <div className="px-3 py-1.5 text-[11px] font-bold text-slate-600 dark:text-[#B7C9BE] uppercase tracking-wider">
-              Menu Utama
+              {isAdmin ? 'Menu Utama' : 'Menu Karyawan'}
             </div>
           )}
 
           {renderNavItems(primaryNav, collapsed)}
 
-          {!collapsed ? (
-            <div className="pt-4 px-3 py-1.5 text-[11px] font-bold text-slate-600 dark:text-[#B7C9BE] uppercase tracking-wider">
-              Output & Integrasi
-            </div>
-          ) : (
-            <div className="my-2 border-t border-[#e2e7e2] dark:border-[#234230]" />
-          )}
+          {isAdmin && (
+            <>
+              {!collapsed ? (
+                <div className="pt-4 px-3 py-1.5 text-[11px] font-bold text-slate-600 dark:text-[#B7C9BE] uppercase tracking-wider">
+                  Output & Integrasi
+                </div>
+              ) : (
+                <div className="my-2 border-t border-[#e2e7e2] dark:border-[#234230]" />
+              )}
 
-          {renderNavItems(OUTPUT_NAV, collapsed)}
+              {renderNavItems(OUTPUT_NAV, collapsed)}
+            </>
+          )}
         </nav>
 
         <div className="p-2.5 border-t border-[#e2e7e2] dark:border-[#234230] bg-[#fafbfa] dark:bg-[#0D1A12] space-y-2 pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:pb-2.5">
-          <button
-            type="button"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              openModal('access-sync');
-            }}
-            aria-label="Sinkronisasi MS Access"
-            title={collapsed ? 'Sinkronisasi MS Access' : undefined}
-            className={`w-full flex items-center justify-center min-h-[44px] rounded-lg bg-white dark:bg-[#102017] border border-slate-300 dark:border-[#528066] text-slate-800 dark:text-[#F1F5F3] hover:bg-slate-100 dark:hover:bg-[#162B1F] text-xs font-bold transition-colors ${
-              collapsed ? 'px-2' : 'gap-2 px-3'
-            }`}
-          >
-            <DatabaseIcon className="w-4 h-4 text-forest-800 dark:text-[#86EFAC] shrink-0" />
-            {!collapsed && <span>Sinkronisasi MS Access</span>}
-          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                openModal('access-sync');
+              }}
+              aria-label="Sinkronisasi MS Access"
+              title={collapsed ? 'Sinkronisasi MS Access' : undefined}
+              className={`w-full flex items-center justify-center min-h-[44px] rounded-lg bg-white dark:bg-[#102017] border border-slate-300 dark:border-[#528066] text-slate-800 dark:text-[#F1F5F3] hover:bg-slate-100 dark:hover:bg-[#162B1F] text-xs font-bold transition-colors ${
+                collapsed ? 'px-2' : 'gap-2 px-3'
+              }`}
+            >
+              <DatabaseIcon className="w-4 h-4 text-forest-800 dark:text-[#86EFAC] shrink-0" />
+              {!collapsed && <span>Sinkronisasi MS Access</span>}
+            </button>
+          )}
 
           {!isMobileDrawer && (
             <button
@@ -283,37 +377,53 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
 
           <div
-            className={`flex items-center pt-1 ${
-              collapsed ? 'justify-center' : 'justify-between px-1'
+            className={`flex items-center pt-1 gap-1.5 ${
+              collapsed ? 'justify-center flex-col' : 'justify-between px-1'
             }`}
           >
             {!collapsed && (
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="w-8 h-8 rounded-lg bg-forest-900 dark:bg-forest-700 text-white flex items-center justify-center font-bold text-xs shrink-0">
-                  AD
+                  {userInitials}
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs font-bold text-slate-900 dark:text-[#F1F5F3] truncate">
-                    Admin SDM
+                    {userDisplayName}
                   </div>
                   <div className="text-[11px] text-slate-600 dark:text-[#B7C9BE] truncate">
-                    Pengelola Wisata
+                    {userSubLabel}
                   </div>
                 </div>
               </div>
             )}
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                resetSimulationData();
-              }}
-              aria-label="Reset data ke simulasi default"
-              title="Reset data ke simulasi default"
-              className="text-slate-600 dark:text-[#B7C9BE] hover:text-rose-700 dark:hover:text-[#FECDD3] hover:bg-white dark:hover:bg-[#162B1F] rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
-            >
-              <RefreshIcon className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    resetSimulationData();
+                  }}
+                  aria-label="Reset data ke simulasi default"
+                  title="Reset data ke simulasi default"
+                  className="text-slate-600 dark:text-[#B7C9BE] hover:text-rose-700 dark:hover:text-[#FECDD3] hover:bg-white dark:hover:bg-[#162B1F] rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
+                >
+                  <RefreshIcon className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  logout();
+                }}
+                aria-label="Keluar dari sesi login"
+                title="Keluar dari sesi login"
+                className="text-slate-600 dark:text-[#B7C9BE] hover:text-rose-700 dark:hover:text-[#FECDD3] hover:bg-white dark:hover:bg-[#162B1F] rounded-lg min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
+              >
+                <LogoutIcon className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -371,12 +481,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   Wisata Alam Genilangit
                 </p>
                 <p className="text-[11px] text-slate-600 dark:text-[#B7C9BE] truncate hidden sm:block">
-                  Kecamatan Poncol, Kabupaten Magetan, Jawa Timur
+                  {isAdmin
+                    ? 'Mode Admin SDM | Kec. Poncol, Kab. Magetan'
+                    : `Sesi Karyawan: ${userDisplayName}`}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <LiveClock />
 
               <button
@@ -392,35 +504,48 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {theme === 'dark' ? (
                   <>
                     <SunIcon className="w-4 h-4 text-amber-300" />
-                    <span className="hidden sm:inline">Mode Terang</span>
+                    <span className="hidden md:inline">Mode Terang</span>
                   </>
                 ) : (
                   <>
                     <MoonIcon className="w-4 h-4 text-forest-800" />
-                    <span className="hidden sm:inline">Mode Gelap</span>
+                    <span className="hidden md:inline">Mode Gelap</span>
                   </>
                 )}
               </button>
 
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => openModal('access-sync')}
+                  aria-label={
+                    mode === 'supabase'
+                      ? 'Sinkronisasi Supabase Cloud dan Access'
+                      : 'Sinkronisasi Penyimpanan Lokal dan Access'
+                  }
+                  className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 min-h-[44px] min-w-[44px] rounded-lg text-xs font-bold border transition-colors ${
+                    mode === 'supabase'
+                      ? 'bg-emerald-50 text-forest-900 border-emerald-300 hover:bg-emerald-100 dark:bg-[#0A3622] dark:text-[#A7F3D0] dark:border-[#528066]'
+                      : 'bg-slate-50 text-slate-800 border-slate-300 hover:bg-slate-100 dark:bg-[#162B1F] dark:text-[#F1F5F3] dark:border-[#528066] dark:hover:bg-[#1E3A2A]'
+                  }`}
+                >
+                  <DatabaseIcon className="w-3.5 h-3.5 sm:hidden shrink-0" />
+                  <span className="sm:hidden">{mode === 'supabase' ? 'Cloud' : 'Lokal'}</span>
+                  <span className="hidden sm:inline">
+                    {mode === 'supabase' ? 'Supabase Cloud' : 'Lokal (Browser)'}
+                  </span>
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() => openModal('access-sync')}
-                aria-label={
-                  mode === 'supabase'
-                    ? 'Sinkronisasi Supabase Cloud dan Access'
-                    : 'Sinkronisasi Penyimpanan Lokal dan Access'
-                }
-                className={`inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 min-h-[44px] min-w-[44px] rounded-lg text-xs font-bold border transition-colors ${
-                  mode === 'supabase'
-                    ? 'bg-emerald-50 text-forest-900 border-emerald-300 hover:bg-emerald-100 dark:bg-[#0A3622] dark:text-[#A7F3D0] dark:border-[#528066]'
-                    : 'bg-slate-50 text-slate-800 border-slate-300 hover:bg-slate-100 dark:bg-[#162B1F] dark:text-[#F1F5F3] dark:border-[#528066] dark:hover:bg-[#1E3A2A]'
-                }`}
+                onClick={logout}
+                aria-label="Keluar atau ganti akun"
+                title="Keluar atau ganti akun"
+                className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 dark:border-[#528066] bg-white dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] hover:bg-rose-50 dark:hover:bg-[#3B0D18] hover:text-rose-800 dark:hover:text-[#FECDD3] text-xs font-bold transition-colors"
               >
-                <DatabaseIcon className="w-3.5 h-3.5 sm:hidden shrink-0" />
-                <span className="sm:hidden">{mode === 'supabase' ? 'Cloud' : 'Lokal'}</span>
-                <span className="hidden sm:inline">
-                  {mode === 'supabase' ? 'Supabase Cloud' : 'Lokal (Browser)'}
-                </span>
+                <LogoutIcon className="w-4 h-4 shrink-0" />
+                <span className="hidden sm:inline">Keluar</span>
               </button>
             </div>
           </header>
@@ -430,7 +555,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             tabIndex={-1}
             className="flex-1 min-w-0 p-3.5 sm:p-6 lg:p-8 pb-[calc(5.75rem+env(safe-area-inset-bottom))] lg:pb-8"
           >
-            <div className="max-w-7xl mx-auto">{children}</div>
+            <div className="max-w-7xl mx-auto">
+              {isRedirectingEmployeeHome ? (
+                <div
+                  role="status"
+                  className="bg-white dark:bg-[#102017] rounded-xl border border-[#e2e7e2] dark:border-[#234230] p-6 text-center text-xs font-semibold text-slate-600 dark:text-[#B7C9BE]"
+                >
+                  Membuka Portal Absensi Karyawan...
+                </div>
+              ) : isBlockedEmployeeRoute ? (
+                <AuthRouteGuard employeeName={userDisplayName} />
+              ) : (
+                children
+              )}
+            </div>
           </main>
         </div>
       </div>
@@ -439,11 +577,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label="Navigasi cepat mobile"
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#102017]/95 backdrop-blur-sm border-t border-[#e2e7e2] dark:border-[#234230] pb-[env(safe-area-inset-bottom)] no-print"
       >
-        <div className="grid grid-cols-5">
+        <div className={`grid ${isAdmin ? 'grid-cols-5' : 'grid-cols-3'}`}>
           {bottomNavItems.map((item) => {
             const isActive = pathname === item.href;
             const Icon = item.icon;
-            const showDotCount = item.href === '/absensi' && unverifiedCount > 0;
+            const showDotCount = isAdmin && item.href === '/absensi' && unverifiedCount > 0;
             return (
               <Link
                 key={item.href}

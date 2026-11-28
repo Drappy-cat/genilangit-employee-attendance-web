@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { HrisProvider } from '@/context/HrisContext';
+import { AuthProvider } from '@/context/AuthContext';
 import { AppShell } from '@/components/AppShell';
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -33,7 +34,9 @@ export default function RootLayout({
       <body className="font-sans bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased min-h-screen flex flex-col">
         <ThemeProvider>
           <HrisProvider>
-            <AppShell>{children}</AppShell>
+            <AuthProvider>
+              <AppShell>{children}</AppShell>
+            </AuthProvider>
           </HrisProvider>
         </ThemeProvider>
       </body>
