@@ -29,6 +29,7 @@ import {
   ScenicCaptionBar,
   useScenicRotation,
 } from '@/components/ScenicBackdrop';
+import { GenilangitPlacementMap } from '@/components/GenilangitPlacementMap';
 
 const EMPLOYEE_ALLOWED_PATHS = new Set(['/absensi', '/jadwal', '/penugasan', '/panduan']);
 
@@ -113,18 +114,19 @@ export function LoginGate() {
   }
 
   return (
-    <div className="relative isolate min-h-dvh flex flex-col justify-between bg-[#0B2314] text-[var(--text-primary)] px-4 py-5 sm:px-6">
+    <div className="relative isolate min-h-dvh flex flex-col justify-between bg-[#0B2314] text-[var(--text-primary)] px-3.5 py-4 sm:px-6 sm:py-5">
       <div className="fixed inset-0 -z-10">
         <ScenicBackdropLayers activeIndex={scenic.activeIndex} />
       </div>
 
-      <div className="max-w-lg w-full mx-auto flex flex-wrap items-center justify-between gap-2">
-        <div className="inline-flex items-center gap-2 px-3 min-h-[44px] rounded-lg bg-[#0B2314]/88 backdrop-blur-md border border-white/15 text-emerald-100 text-xs font-semibold shadow-sm">
+      <div className="max-w-6xl w-full mx-auto flex items-center justify-between gap-2">
+        <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 min-h-[44px] rounded-lg bg-[#0B2314]/88 backdrop-blur-md border border-white/15 text-emerald-100 text-xs font-semibold shadow-sm min-w-0">
           <GenilangitPineMark className="w-4 h-4 text-emerald-300 shrink-0" />
-          <span>Poncol, Kab. Magetan</span>
+          <span className="sm:hidden truncate">Genilangit</span>
+          <span className="hidden sm:inline truncate">Poncol, Kab. Magetan</span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button
             type="button"
             onClick={jumpToAdminLogin}
@@ -139,72 +141,77 @@ export function LoginGate() {
             onClick={toggleTheme}
             aria-pressed={theme === 'dark'}
             aria-label={theme === 'dark' ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'}
-            className="inline-flex items-center gap-2 px-3 min-h-[44px] min-w-[44px] rounded-lg border border-slate-200 dark:border-[#528066] bg-white/95 dark:bg-[#102017]/95 backdrop-blur-md text-slate-900 dark:text-[#F1F5F3] hover:bg-white dark:hover:bg-[#162B1F] text-xs font-bold shadow-sm transition-colors"
+            className="inline-flex items-center justify-center gap-2 px-2.5 sm:px-3 min-h-[44px] min-w-[44px] rounded-lg border border-slate-200 dark:border-[#528066] bg-white/95 dark:bg-[#102017]/95 backdrop-blur-md text-slate-900 dark:text-[#F1F5F3] hover:bg-white dark:hover:bg-[#162B1F] text-xs font-bold shadow-sm transition-colors"
           >
             {theme === 'dark' ? (
               <>
-                <SunIcon className="w-4 h-4 text-amber-300" />
-                <span>Mode Terang</span>
+                <SunIcon className="w-4 h-4 text-amber-300 shrink-0" />
+                <span className="hidden sm:inline">Mode Terang</span>
               </>
             ) : (
               <>
-                <MoonIcon className="w-4 h-4 text-forest-800" />
-                <span>Mode Gelap</span>
+                <MoonIcon className="w-4 h-4 text-forest-800 shrink-0" />
+                <span className="hidden sm:inline">Mode Gelap</span>
               </>
             )}
           </button>
         </div>
       </div>
 
-      <main id="main-content" className="max-w-lg w-full mx-auto my-4 sm:my-5">
-        <section className="bg-white/95 dark:bg-[#102017]/95 backdrop-blur-md rounded-2xl border border-white/70 dark:border-[#2F6143] shadow-2xl overflow-hidden">
-          <div className="bg-forest-950 dark:bg-[#123320] border-b border-transparent dark:border-[#2F6143] px-5 py-5 sm:px-6 text-white flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-forest-800 dark:bg-forest-700 text-emerald-100 flex items-center justify-center shrink-0">
-              <GenilangitPineMark className="w-6 h-6" />
+      <main
+        id="main-content"
+        className="max-w-6xl w-full mx-auto my-4 sm:my-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start"
+      >
+        <div className="lg:col-span-5 space-y-3">
+          <section className="bg-white/95 dark:bg-[#102017]/95 backdrop-blur-md rounded-2xl border border-white/70 dark:border-[#2F6143] shadow-2xl overflow-hidden">
+            <div className="bg-forest-950 dark:bg-[#123320] border-b border-transparent dark:border-[#2F6143] px-4 py-4 sm:px-6 sm:py-5 text-white flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-forest-800 dark:bg-forest-700 text-emerald-100 flex items-center justify-center shrink-0">
+                <GenilangitPineMark className="w-6 h-6" />
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-base sm:text-xl font-extrabold tracking-tight leading-tight">
+                  Portal Masuk GENILANGIT HRIS
+                </h1>
+                <p className="text-xs text-emerald-100 mt-0.5">
+                  Wisata Alam Genilangit, Kec. Poncol, Kab. Magetan
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <h1 className="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">
-                Portal Masuk GENILANGIT HRIS
-              </h1>
-              <p className="text-xs text-emerald-100 mt-0.5">
-                Wisata Alam Genilangit, Kec. Poncol, Kab. Magetan
-              </p>
-            </div>
-          </div>
 
-          <div className="p-5 sm:p-6 space-y-5">
-            <div
-              role="tablist"
-              aria-label="Pilih peran masuk aplikasi"
-              className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-[#09130D] border border-slate-200 dark:border-[#234230]"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'karyawan'}
-                onClick={() => handleTabChange('karyawan')}
-                className={`min-h-[44px] rounded-lg text-xs font-bold transition-colors ${
-                  activeTab === 'karyawan'
-                    ? 'bg-white dark:bg-[#162B1F] text-forest-900 dark:text-[#A7F3D0] shadow-xs border border-slate-200 dark:border-[#528066]'
-                    : 'text-slate-700 dark:text-[#B7C9BE] hover:text-slate-950 dark:hover:text-[#F1F5F3]'
-                }`}
+            <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
+              <div
+                role="tablist"
+                aria-label="Pilih peran masuk aplikasi"
+                className="grid grid-cols-2 gap-1.5 sm:gap-2 p-1 rounded-xl bg-slate-100 dark:bg-[#09130D] border border-slate-200 dark:border-[#234230]"
               >
-                Karyawan (Absensi)
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === 'admin'}
-                onClick={() => handleTabChange('admin')}
-                className={`min-h-[44px] rounded-lg text-xs font-bold transition-colors ${
-                  activeTab === 'admin'
-                    ? 'bg-white dark:bg-[#162B1F] text-forest-900 dark:text-[#A7F3D0] shadow-xs border border-slate-200 dark:border-[#528066]'
-                    : 'text-slate-700 dark:text-[#B7C9BE] hover:text-slate-950 dark:hover:text-[#F1F5F3]'
-                }`}
-              >
-                Admin (Dashboard &amp; Riwayat)
-              </button>
-            </div>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'karyawan'}
+                  onClick={() => handleTabChange('karyawan')}
+                  className={`min-h-[44px] px-2 rounded-lg text-xs font-bold transition-colors ${
+                    activeTab === 'karyawan'
+                      ? 'bg-white dark:bg-[#162B1F] text-forest-900 dark:text-[#A7F3D0] shadow-xs border border-slate-200 dark:border-[#528066]'
+                      : 'text-slate-700 dark:text-[#B7C9BE] hover:text-slate-950 dark:hover:text-[#F1F5F3]'
+                  }`}
+                >
+                  Karyawan (Absensi)
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'admin'}
+                  onClick={() => handleTabChange('admin')}
+                  className={`min-h-[44px] px-2 rounded-lg text-xs font-bold transition-colors ${
+                    activeTab === 'admin'
+                      ? 'bg-white dark:bg-[#162B1F] text-forest-900 dark:text-[#A7F3D0] shadow-xs border border-slate-200 dark:border-[#528066]'
+                      : 'text-slate-700 dark:text-[#B7C9BE] hover:text-slate-950 dark:hover:text-[#F1F5F3]'
+                  }`}
+                >
+                  <span className="sm:hidden">Admin SDM</span>
+                  <span className="hidden sm:inline">Admin (Dashboard)</span>
+                </button>
+              </div>
 
             {dbError && (
               <div
@@ -336,14 +343,14 @@ export function LoginGate() {
                           setPinInput(e.target.value.replace(/\D/g, '').slice(0, 4));
                           setErrorMsg(null);
                         }}
-                        placeholder="Masukkan 4 angka terakhir No. HP"
+                        placeholder="4 angka terakhir No. HP"
                         className="w-full pl-3 pr-12 min-h-[44px] rounded-lg border border-slate-300 dark:border-[#528066] bg-white dark:bg-[#09130D] text-base sm:text-xs font-mono tracking-widest text-slate-900 dark:text-[#F1F5F3]"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPin((prev) => !prev)}
                         aria-label={showPin ? 'Sembunyikan PIN' : 'Lihat PIN'}
-                        className="absolute right-0.5 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] rounded-md text-slate-600 dark:text-[#B7C9BE] hover:text-slate-950 dark:hover:text-[#F1F5F3] inline-flex items-center justify-center transition-colors"
+                        className="absolute right-0 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] rounded-md text-slate-600 dark:text-[#B7C9BE] hover:text-slate-950 dark:hover:text-[#F1F5F3] inline-flex items-center justify-center transition-colors"
                       >
                         {showPin ? <EyeOffIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
                       </button>
@@ -431,7 +438,7 @@ export function LoginGate() {
                       aria-label={
                         showAdminPassword ? 'Sembunyikan password admin' : 'Lihat password admin'
                       }
-                      className="absolute right-0.5 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] rounded-md text-slate-600 dark:text-[#B7C9BE] hover:text-slate-950 dark:hover:text-[#F1F5F3] inline-flex items-center justify-center transition-colors"
+                      className="absolute right-0 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] rounded-md text-slate-600 dark:text-[#B7C9BE] hover:text-slate-950 dark:hover:text-[#F1F5F3] inline-flex items-center justify-center transition-colors"
                     >
                       {showAdminPassword ? (
                         <EyeOffIcon className="w-4 h-4" />
@@ -449,7 +456,7 @@ export function LoginGate() {
                   Masuk ke Dashboard &amp; Riwayat Admin
                 </button>
 
-                <div className="p-3 rounded-lg bg-[#fafbfa] dark:bg-[#162B1F] border border-slate-200 dark:border-[#234230] text-[11px] text-slate-700 dark:text-[#B7C9BE] leading-relaxed space-y-2">
+                <div className="p-3 rounded-lg bg-[#fafbfa] dark:bg-[#162B1F] border border-slate-200 dark:border-[#234230] text-[11px] text-slate-700 dark:text-[#B7C9BE] leading-relaxed space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <strong className="text-slate-900 dark:text-[#F1F5F3]">
                       Akun Simulasi Admin
@@ -458,7 +465,7 @@ export function LoginGate() {
                       type="button"
                       onClick={() => setRevealAdminDemo((prev) => !prev)}
                       aria-expanded={revealAdminDemo}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white dark:bg-[#102017] hover:bg-slate-100 dark:hover:bg-[#1E3A2A] border border-slate-300 dark:border-[#528066] text-forest-800 dark:text-[#A7F3D0] font-bold transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-md bg-white dark:bg-[#102017] hover:bg-slate-100 dark:hover:bg-[#1E3A2A] border border-slate-300 dark:border-[#528066] text-forest-800 dark:text-[#A7F3D0] font-bold transition-colors"
                     >
                       {revealAdminDemo ? (
                         <>
@@ -477,7 +484,7 @@ export function LoginGate() {
                   <button
                     type="button"
                     onClick={() => setRevealAdminDemo((prev) => !prev)}
-                    className="w-full text-left px-2.5 py-2 rounded-md bg-white dark:bg-[#09130D] border border-slate-200 dark:border-[#234230] flex flex-wrap items-center justify-between gap-2 hover:border-forest-600 transition-colors"
+                    className="w-full text-left px-3 py-2.5 min-h-[44px] rounded-md bg-white dark:bg-[#09130D] border border-slate-200 dark:border-[#234230] flex flex-wrap items-center justify-between gap-2 hover:border-forest-600 transition-colors"
                   >
                     <span>
                       Username:{' '}
@@ -494,7 +501,7 @@ export function LoginGate() {
                   </button>
 
                   {revealAdminDemo && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-0.5">
                       <span>Hanya akun Admin yang berhak mengubah data pegawai, jadwal, &amp; absensi.</span>
                       <button
                         type="button"
@@ -503,7 +510,7 @@ export function LoginGate() {
                           setAdminPassword(ADMIN_DEFAULT_PASSCODE);
                           setErrorMsg(null);
                         }}
-                        className="px-2.5 py-1 rounded bg-forest-700 hover:bg-forest-800 text-white font-bold transition-colors"
+                        className="w-full sm:w-auto px-3.5 min-h-[44px] rounded-lg bg-forest-700 hover:bg-forest-800 text-white font-bold transition-colors shrink-0"
                       >
                         Isi Otomatis
                       </button>
@@ -514,20 +521,32 @@ export function LoginGate() {
             )}
           </div>
         </section>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+            <Link
+              href="/panduan"
+              className="inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-xl bg-white/95 hover:bg-white text-forest-950 font-bold text-xs shadow-lg border border-white/40 transition-colors"
+            >
+              Buka Panduan &amp; Cara Pakai
+            </Link>
+            <a
+              href="#peta-penempatan-awal"
+              className="lg:hidden inline-flex items-center justify-center gap-2 px-4 min-h-[44px] rounded-xl bg-[#0B2314]/88 hover:bg-[#0B2314] text-emerald-100 font-bold text-xs shadow-lg border border-white/25 transition-colors"
+            >
+              Lihat Peta Pos (7 Lokasi)
+            </a>
+          </div>
+        </div>
+
+        <div className="lg:col-span-7 space-y-3">
+          <GenilangitPlacementMap id="peta-penempatan-awal" mode="preview" />
+          <ScenicCaptionBar rotation={scenic} variant="full" />
+        </div>
       </main>
 
-      <div className="max-w-lg w-full mx-auto space-y-2.5">
-        <div className="flex justify-center">
-          <Link
-            href="/panduan"
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-white/95 hover:bg-white text-forest-950 font-bold text-xs shadow-lg border border-white/40 transition-colors"
-          >
-            Buka Panduan &amp; Cara Pakai Sistem
-          </Link>
-        </div>
-        <ScenicCaptionBar rotation={scenic} variant="full" />
+      <div className="max-w-6xl w-full mx-auto">
         <p className="text-center text-[11px] text-white/95 bg-[#0B2314]/82 backdrop-blur-md border border-white/10 rounded-lg px-3 py-2 leading-relaxed">
-          Pilih tab Karyawan untuk absen dan lihat jadwal pribadi, atau tab Admin SDM untuk mengelola seluruh petugas wisata Genilangit.
+          Pilih tab Karyawan untuk absen dan melihat jadwal/riwayat tanpa hak ubah data, atau klik Masuk Admin untuk akses penuh Dashboard &amp; penempatan pos.
         </p>
       </div>
     </div>

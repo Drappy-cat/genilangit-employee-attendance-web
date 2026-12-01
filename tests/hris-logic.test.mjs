@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildCsvContent,
+  buildParkZonePlacements,
   buildWeekDateRange,
   computeShiftDurationLabel,
   evaluateAttendancePunctuality,
@@ -15,6 +16,7 @@ import {
   hasAttendanceForSchedule,
   hasScheduleConflict,
   isDateInRange,
+  parseExplicitZoneName,
   parseImportedAccessJson,
   planCopySchedules,
   resolveEffectiveSubmitTime,
@@ -346,4 +348,35 @@ test('verifyAdminCredentials validates default simulation admin username and pas
   assert.equal(verifyAdminCredentials('admin', '').ok, false);
   assert.equal(verifyAdminCredentials('karyawan', 'admin123').ok, false);
   assert.equal(verifyAdminCredentials('admin', 'GENILANGIT2026').ok, false);
+});
+
+test('parseExplicitZoneName and buildParkZonePlacements map today assignments and divisions', () => {
+  assert.equal(parseExplicitZoneName('[Pos: Loket Utama] Shift lancar'), 'Loket Utama');
+  assert.equal(parseExplicitZoneName('Jadwal pemandu pagi'), null);
+
+  const jabs = [
+    { id: 1, nama: 'Pemandu Wisata', deskripsi: '' },
+    { id: 2, nama: 'Kasir & Tiket', deskripsi: '' },
+  ];
+  const shifts = [{ id: 1, nama: 'Shift Pagi', mulai: '07:00', selesai: '14:00' }];
+  const staff = [
+    { id: 1, nama: 'Budi', jk: 'Laki-laki', jabatanId: 1, hp: '0812-7890', tgl: '2024-01-01', alamat: 'Poncol', status: 'Aktif' },
+    { id: 2, nama: 'Dewi', jk: 'Perempuan', jabatanId: 2, hp: '0813-7891', tgl: '2024-01-01', alamat: 'Magetan', status: 'Aktif' },
+  ];
+  const jadwals = [
+    { id: 10, petugasId: 1, shiftId: 1, tanggal: '2026-12-01', ket: 'Pembersihan gardu pandang' },
+  ];
+  const absensi = [
+    { id: 20, jadwalId: 10, masuk: '06:55', keluar: '', status: 'Hadir', ket: '[Pos: Gardu Pandang]' },
+  ];
+
+  const summaries = buildParkZonePlacements(staff, jabs, shifts, jadwals, absensi, '2026-12-01');
+  const gardu = summaries.find((s) => s.zone.id === 'gardu-pandang');
+  const loket = summaries.find((s) => s.zone.id === 'loket-utama');
+
+  assert.equal(gardu.assignedToday.length, 1);
+  assert.equal(gardu.assignedToday[0].petugas.nama, 'Budi');
+  assert.equal(gardu.hadirCount, 1);
+  assert.equal(loket.standbyStaff.length, 1);
+  assert.equal(loket.standbyStaff[0].petugas.nama, 'Dewi');
 });

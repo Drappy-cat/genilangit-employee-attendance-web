@@ -208,12 +208,14 @@ export function ScenicCaptionBar({ rotation, variant = 'full' }: ScenicControlsP
 
   return (
     <div className="bg-[#0B2314]/90 backdrop-blur-md text-white rounded-xl border border-white/15 px-3.5 py-2.5 shadow-lg space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-start gap-2 min-w-0 flex-1">
           <MapPinIcon className="w-4 h-4 text-emerald-300 shrink-0 mt-0.5" />
           <div className="min-w-0">
-            <p className="text-xs font-bold text-white truncate">{currentPhoto.title}</p>
-            <p className="text-[11px] text-emerald-100/90 truncate">
+            <p className="text-xs font-bold text-white leading-snug sm:truncate">
+              {currentPhoto.title}
+            </p>
+            <p className="text-[11px] text-emerald-100/90 leading-snug sm:truncate">
               {currentPhoto.location} ({currentPhoto.capturedLabel}) | Dok. {currentPhoto.credit}
             </p>
           </div>

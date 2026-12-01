@@ -25,7 +25,7 @@ export function ToastContainer() {
           <div
             key={toast.id}
             role="status"
-            className={`pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-lg border shadow-lg text-xs font-semibold ${toneClasses}`}
+            className={`pointer-events-auto flex items-center justify-between gap-2.5 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-lg border shadow-lg text-xs font-semibold ${toneClasses}`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
               {toast.tone === 'error' ? (

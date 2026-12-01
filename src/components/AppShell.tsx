@@ -541,7 +541,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
               <div className="min-w-0">
                 <p className="text-xs font-bold text-slate-900 dark:text-[#F1F5F3] truncate">
-                  Wisata Alam Genilangit
+                  <span className="sm:hidden">Genilangit</span>
+                  <span className="hidden sm:inline">Wisata Alam Genilangit</span>
                 </p>
                 <p className="text-[11px] text-slate-600 dark:text-[#B7C9BE] truncate hidden sm:block">
                   {isAdmin

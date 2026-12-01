@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useHris } from '@/context/HrisContext';
 import { getInitials, getUnverifiedSchedules } from '@/lib/hris-logic';
 import { DataViewState, EmptyState } from '@/components/DataViewState';
+import { GenilangitPlacementMap } from '@/components/GenilangitPlacementMap';
 import {
   AssignmentStatusBadge,
   AttendanceStatusBadge,
@@ -319,6 +320,8 @@ export default function DashboardPage() {
             </div>
           </section>
 
+          <GenilangitPlacementMap id="peta-penempatan-dashboard" mode="admin" />
+
           <section aria-label="Operasional harian dan distribusi jabatan">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
               <div className="lg:col-span-2 space-y-4 sm:space-y-6">
@@ -329,7 +332,7 @@ export default function DashboardPage() {
                     </h2>
                     <Link
                       href="/jadwal"
-                      className="text-xs font-bold text-forest-800 dark:text-[#86EFAC] hover:underline underline-offset-2 min-h-[32px] inline-flex items-center"
+                      className="text-xs font-bold text-forest-800 dark:text-[#86EFAC] hover:underline underline-offset-2 min-h-[44px] px-2 -mr-2 inline-flex items-center"
                     >
                       Kelola Semua Jadwal
                     </Link>
@@ -490,7 +493,7 @@ export default function DashboardPage() {
                     </h2>
                     <Link
                       href="/penugasan"
-                      className="text-xs font-bold text-forest-800 dark:text-[#86EFAC] hover:underline underline-offset-2 min-h-[32px] inline-flex items-center"
+                      className="text-xs font-bold text-forest-800 dark:text-[#86EFAC] hover:underline underline-offset-2 min-h-[44px] px-2 -mr-2 inline-flex items-center"
                     >
                       Lihat Semua Tugas
                     </Link>
@@ -589,7 +592,7 @@ export default function DashboardPage() {
                     <span>Arsip: GENILANGIT_HRIS.accdb</span>
                     <Link
                       href="/panduan"
-                      className="text-forest-800 dark:text-[#86EFAC] hover:underline"
+                      className="text-forest-800 dark:text-[#86EFAC] hover:underline min-h-[44px] px-2 -my-2 inline-flex items-center"
                     >
                       Panduan
                     </Link>

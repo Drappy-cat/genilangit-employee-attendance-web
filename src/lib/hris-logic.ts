@@ -1,8 +1,10 @@
 import type {
   Absensi,
+  AbsensiStatus,
   AuthSession,
   EmployeeAttendanceState,
   HrisDatabase,
+  Jabatan,
   Jadwal,
   Petugas,
   Shift,
@@ -514,4 +516,234 @@ export function verifyAdminCredentials(
     return { ok: false, error: 'Username atau password Admin SDM tidak sesuai.' };
   }
   return { ok: true };
+}
+
+export interface ParkZoneDefinition {
+  readonly id: string;
+  readonly nama: string;
+  readonly shortLabel: string;
+  readonly areaLabel: string;
+  readonly elevationLabel: string;
+  readonly deskripsi: string;
+  readonly defaultDivisions: readonly string[];
+  readonly keywords: readonly string[];
+  readonly xPct: number;
+  readonly yPct: number;
+}
+
+export const GENILANGIT_PARK_ZONES: readonly ParkZoneDefinition[] = [
+  {
+    id: 'gardu-pandang',
+    nama: 'Gardu Pandang',
+    shortLabel: 'Gardu Atas',
+    areaLabel: 'Puncak & Anjungan Kayu',
+    elevationLabel: 'Zona Atas',
+    deskripsi:
+      'Anjungan pandang lereng Gunung Lawu dan spot foto panorama lembah Wonomulyo.',
+    defaultDivisions: ['Pemandu Wisata'],
+    keywords: ['gardu', 'anjungan', 'puncak', 'panorama'],
+    xPct: 52,
+    yPct: 24,
+  },
+  {
+    id: 'jalur-trekking',
+    nama: 'Jalur Trekking',
+    shortLabel: 'Hutan Pinus',
+    areaLabel: 'Kawasan Hutan Pinus Tengah',
+    elevationLabel: 'Zona Tengah',
+    deskripsi:
+      'Jalur jalan kaki di bawah tegakan pinus yang dipandu tim pemandu wisata Genilangit.',
+    defaultDivisions: ['Pemandu Wisata'],
+    keywords: ['trekking', 'pinus', 'pemandu', 'jalur'],
+    xPct: 24,
+    yPct: 43,
+  },
+  {
+    id: 'kebersihan-area',
+    nama: 'Kebersihan Area',
+    shortLabel: 'Plaza Taman',
+    areaLabel: 'Plaza Air Terjun & Gazebo',
+    elevationLabel: 'Zona Plaza',
+    deskripsi:
+      'Area taman utama, bangku istirahat, gazebo berkabut, dan fasilitas kebersihan pengunjung.',
+    defaultDivisions: ['Kebersihan'],
+    keywords: ['kebersihan', 'area utama', 'plaza', 'gazebo', 'taman'],
+    xPct: 76,
+    yPct: 44,
+  },
+  {
+    id: 'loket-utama',
+    nama: 'Loket Utama',
+    shortLabel: 'Loket Tiket',
+    areaLabel: 'Gerbang & Landmark Genilangit',
+    elevationLabel: 'Pintu Masuk',
+    deskripsi:
+      'Pusat penjualan tiket masuk pengunjung, kasir wahana, dan sambutan awal di landmark batu.',
+    defaultDivisions: ['Kasir & Tiket'],
+    keywords: ['loket', 'tiket', 'kasir', 'gerbang'],
+    xPct: 50,
+    yPct: 60,
+  },
+  {
+    id: 'kantor-admin',
+    nama: 'Kantor Admin',
+    shortLabel: 'Kantor SDM',
+    areaLabel: 'Pos Informasi & Sekretariat',
+    elevationLabel: 'Sisi Timur Plaza',
+    deskripsi:
+      'Pusat informasi wisata, pengelolaan administrasi staf, penugasan harian, dan arsip laporan.',
+    defaultDivisions: ['Administrasi'],
+    keywords: ['kantor', 'admin', 'administrasi', 'sekretariat'],
+    xPct: 80,
+    yPct: 71,
+  },
+  {
+    id: 'pos-keamanan',
+    nama: 'Pos Keamanan',
+    shortLabel: 'Pos Jaga',
+    areaLabel: 'Pos Depan & Patroli Area',
+    elevationLabel: 'Akses Gerbang',
+    deskripsi:
+      'Pengawasan keluar-masuk area wisata, ketertiban titik ramai, dan respon darurat.',
+    defaultDivisions: ['Keamanan'],
+    keywords: ['keamanan', 'pos depan', 'pos 2', 'patroli'],
+    xPct: 50,
+    yPct: 82,
+  },
+  {
+    id: 'area-parkir',
+    nama: 'Area Parkir',
+    shortLabel: 'Parkir',
+    areaLabel: 'Pelataran Parkir Bawah',
+    elevationLabel: 'Akses Jalan Utama',
+    deskripsi:
+      'Pengaturan alur kendaraan pribadi, motor, dan bus rombongan wisata dari jalan Desa Genilangit.',
+    defaultDivisions: ['Parkir'],
+    keywords: ['parkir', 'bus', 'kendaraan'],
+    xPct: 18,
+    yPct: 82,
+  },
+] as const;
+
+export interface ZoneAssignedStaff {
+  petugas: Petugas;
+  jabatanNama: string;
+  shiftNama: string;
+  shiftWindow: string;
+  attendanceStatus: AbsensiStatus | 'Belum Absen';
+  jamMasuk: string;
+  sourceNote: string;
+}
+
+export interface ZoneStandbyStaff {
+  petugas: Petugas;
+  jabatanNama: string;
+}
+
+export interface ParkZonePlacementSummary {
+  zone: ParkZoneDefinition;
+  assignedToday: ZoneAssignedStaff[];
+  standbyStaff: ZoneStandbyStaff[];
+  hadirCount: number;
+}
+
+export function parseExplicitZoneName(text: string | null | undefined): string | null {
+  if (!text) return null;
+  const match = text.match(/\[Pos:\s*([^\]]+)\]/i);
+  if (!match) return null;
+  return match[1].trim();
+}
+
+export function resolveParkZoneForRecord(
+  jabatanNama: string,
+  jadwalKet?: string,
+  absensiKet?: string
+): ParkZoneDefinition {
+  const combinedHint = [parseExplicitZoneName(absensiKet), parseExplicitZoneName(jadwalKet), absensiKet, jadwalKet]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  for (const zone of GENILANGIT_PARK_ZONES) {
+    if (combinedHint.includes(zone.nama.toLowerCase())) {
+      return zone;
+    }
+  }
+  for (const zone of GENILANGIT_PARK_ZONES) {
+    if (zone.keywords.some((kw) => combinedHint.includes(kw))) {
+      return zone;
+    }
+  }
+  const byDivision = GENILANGIT_PARK_ZONES.find((z) =>
+    z.defaultDivisions.some((div) => div.toLowerCase() === jabatanNama.toLowerCase())
+  );
+  return byDivision ?? GENILANGIT_PARK_ZONES[3];
+}
+
+export function buildParkZonePlacements(
+  petugasList: Petugas[],
+  jabatanList: Jabatan[],
+  shiftList: Shift[],
+  jadwalList: Jadwal[],
+  absensiList: Absensi[],
+  todayIso: string
+): ParkZonePlacementSummary[] {
+  const jabById = new Map(jabatanList.map((j) => [j.id, j]));
+  const shiftById = new Map(shiftList.map((s) => [s.id, s]));
+  const petugasById = new Map(petugasList.map((p) => [p.id, p]));
+  const absByJadwalId = new Map(absensiList.map((a) => [a.jadwalId, a]));
+
+  const assignedByZoneId = new Map<string, ZoneAssignedStaff[]>();
+  const assignedPetugasTodayByZone = new Map<string, Set<number>>();
+  for (const zone of GENILANGIT_PARK_ZONES) {
+    assignedByZoneId.set(zone.id, []);
+    assignedPetugasTodayByZone.set(zone.id, new Set<number>());
+  }
+
+  const todayJadwals = jadwalList.filter((j) => j.tanggal === todayIso);
+  for (const j of todayJadwals) {
+    const pet = petugasById.get(j.petugasId);
+    if (!pet || pet.status !== 'Aktif') continue;
+    const jabNama = jabById.get(pet.jabatanId)?.nama ?? 'Petugas Wisata';
+    const shf = shiftById.get(j.shiftId);
+    const abs = absByJadwalId.get(j.id);
+    const zone = resolveParkZoneForRecord(jabNama, j.ket, abs?.ket);
+
+    const list = assignedByZoneId.get(zone.id);
+    const seen = assignedPetugasTodayByZone.get(zone.id);
+    if (list && seen && !seen.has(pet.id)) {
+      seen.add(pet.id);
+      list.push({
+        petugas: pet,
+        jabatanNama: jabNama,
+        shiftNama: shf?.nama ?? 'Shift',
+        shiftWindow: shf ? `${shf.mulai} - ${shf.selesai}` : '-',
+        attendanceStatus: abs?.status ?? 'Belum Absen',
+        jamMasuk: abs?.masuk ?? '',
+        sourceNote: abs?.ket || j.ket || '',
+      });
+    }
+  }
+
+  return GENILANGIT_PARK_ZONES.map((zone) => {
+    const assignedToday = assignedByZoneId.get(zone.id) ?? [];
+    const seen = assignedPetugasTodayByZone.get(zone.id) ?? new Set<number>();
+    const standbyStaff: ZoneStandbyStaff[] = [];
+
+    for (const pet of petugasList) {
+      if (pet.status !== 'Aktif' || seen.has(pet.id)) continue;
+      const jabNama = jabById.get(pet.jabatanId)?.nama ?? 'Petugas Wisata';
+      if (zone.defaultDivisions.some((div) => div.toLowerCase() === jabNama.toLowerCase())) {
+        standbyStaff.push({ petugas: pet, jabatanNama: jabNama });
+      }
+    }
+
+    const hadirCount = assignedToday.filter((a) => a.attendanceStatus === 'Hadir').length;
+    return {
+      zone,
+      assignedToday,
+      standbyStaff,
+      hadirCount,
+    };
+  });
 }
