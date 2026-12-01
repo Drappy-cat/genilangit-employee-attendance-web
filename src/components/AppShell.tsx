@@ -43,10 +43,10 @@ interface NavItem {
 
 const OUTPUT_NAV: NavItem[] = [
   { href: '/laporan', label: 'Pusat Laporan', shortLabel: 'Laporan', icon: ReportDocIcon },
-  { href: '/panduan', label: 'Panduan & Access', shortLabel: 'Panduan', icon: BookIcon },
+  { href: '/panduan', label: 'Cara Pakai & Panduan', shortLabel: 'Panduan', icon: BookIcon },
 ];
 
-const EMPLOYEE_ALLOWED_PATHS = new Set(['/absensi', '/jadwal', '/penugasan']);
+const EMPLOYEE_ALLOWED_PATHS = new Set(['/absensi', '/jadwal', '/penugasan', '/panduan']);
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -135,6 +135,62 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   if (!session) {
+    if (pathname === '/panduan') {
+      return (
+        <>
+          <div className="min-h-dvh flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+            <header className="sticky top-0 z-20 bg-white dark:bg-[#102017] border-b border-[#e2e7e2] dark:border-[#234230] px-3 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-2 no-print">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-forest-950 dark:bg-forest-700 text-white flex items-center justify-center shrink-0">
+                  <GenilangitPineMark className="w-4 h-4" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-900 dark:text-[#F1F5F3] truncate">
+                    Panduan GENILANGIT HRIS
+                  </p>
+                  <p className="text-[11px] text-slate-600 dark:text-[#B7C9BE] truncate hidden sm:block">
+                    Tata cara penggunaan untuk Karyawan dan Admin SDM
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  aria-pressed={theme === 'dark'}
+                  aria-label={theme === 'dark' ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'}
+                  className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 min-h-[44px] min-w-[44px] rounded-lg border border-slate-300 dark:border-[#528066] bg-white dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] hover:bg-slate-100 dark:hover:bg-[#1E3A2A] text-xs font-bold transition-colors"
+                >
+                  {theme === 'dark' ? (
+                    <>
+                      <SunIcon className="w-4 h-4 text-amber-300" />
+                      <span className="hidden sm:inline">Mode Terang</span>
+                    </>
+                  ) : (
+                    <>
+                      <MoonIcon className="w-4 h-4 text-forest-800" />
+                      <span className="hidden sm:inline">Mode Gelap</span>
+                    </>
+                  )}
+                </button>
+                <Link
+                  href="/"
+                  className="inline-flex items-center justify-center px-3.5 min-h-[44px] rounded-lg bg-forest-700 hover:bg-forest-800 text-white text-xs font-bold transition-colors"
+                >
+                  Kembali ke Login
+                </Link>
+              </div>
+            </header>
+
+            <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 p-3.5 sm:p-6 lg:p-8">
+              <div className="max-w-7xl mx-auto">{children}</div>
+            </main>
+          </div>
+          <ToastContainer />
+        </>
+      );
+    }
     return (
       <>
         <LoginGate />
@@ -179,7 +235,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           label: 'Absensi & Kehadiran',
           shortLabel: 'Absensi',
           icon: ClipboardUserIcon,
-          badge: `${unverifiedCount} Verif`,
+          badge: unverifiedCount > 0 ? `${unverifiedCount} Dicek` : null,
           badgeTone: 'bg-amber-100 text-amber-900 dark:bg-[#2E1E08] dark:text-[#FDE68A]',
         },
         {
@@ -214,6 +270,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           icon: ListCheckIcon,
           badge: String(myPendingTasksCount),
           badgeTone: 'bg-rose-100 text-rose-900 dark:bg-[#3B0D18] dark:text-[#FECDD3]',
+        },
+        {
+          href: '/panduan',
+          label: 'Cara Pakai',
+          shortLabel: 'Panduan',
+          icon: BookIcon,
+          badge: null,
         },
       ];
 
@@ -290,7 +353,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 GENILANGIT HRIS
               </p>
               <p className="text-[11px] text-slate-600 dark:text-[#B7C9BE] font-medium truncate">
-                {isAdmin ? 'Administrasi SDM Wisata' : 'Portal Sesi Karyawan'}
+                {isAdmin ? 'Administrasi SDM Wisata' : 'Portal Absensi Karyawan'}
               </p>
             </div>
           </div>
@@ -329,7 +392,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <>
               {!collapsed ? (
                 <div className="pt-4 px-3 py-1.5 text-[11px] font-bold text-slate-600 dark:text-[#B7C9BE] uppercase tracking-wider">
-                  Output & Integrasi
+                  Laporan & Panduan
                 </div>
               ) : (
                 <div className="my-2 border-t border-[#e2e7e2] dark:border-[#234230]" />
@@ -532,7 +595,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <DatabaseIcon className="w-3.5 h-3.5 sm:hidden shrink-0" />
                   <span className="sm:hidden">{mode === 'supabase' ? 'Cloud' : 'Lokal'}</span>
                   <span className="hidden sm:inline">
-                    {mode === 'supabase' ? 'Supabase Cloud' : 'Lokal (Browser)'}
+                    {mode === 'supabase' ? 'Server Cloud' : 'Penyimpanan Lokal'}
                   </span>
                 </button>
               )}
@@ -577,7 +640,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-label="Navigasi cepat mobile"
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#102017]/95 backdrop-blur-sm border-t border-[#e2e7e2] dark:border-[#234230] pb-[env(safe-area-inset-bottom)] no-print"
       >
-        <div className={`grid ${isAdmin ? 'grid-cols-5' : 'grid-cols-3'}`}>
+        <div className={`grid ${isAdmin ? 'grid-cols-5' : 'grid-cols-4'}`}>
           {bottomNavItems.map((item) => {
             const isActive = pathname === item.href;
             const Icon = item.icon;

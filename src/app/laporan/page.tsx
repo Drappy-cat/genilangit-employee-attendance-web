@@ -94,7 +94,7 @@ export default function LaporanPage() {
             Pusat Laporan & Rekapitulasi
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-[#B7C9BE] mt-0.5">
-            Ekspor dan cetak laporan resmi ber-kop Wisata Alam Genilangit untuk arsip manajemen atau berkas UAS.
+            Unduh atau cetak laporan resmi ber-kop Wisata Alam Genilangit untuk arsip operasional bulanan.
           </p>
         </div>
         <button
@@ -103,7 +103,7 @@ export default function LaporanPage() {
           className="w-full sm:w-auto bg-forest-700 hover:bg-forest-800 text-white px-5 min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2"
         >
           <PrintIcon className="w-4 h-4" />
-          <span>Cetak / Ekspor PDF</span>
+          <span>Cetak / Simpan PDF</span>
         </button>
       </div>
 

@@ -99,7 +99,7 @@ export default function AbsensiPage() {
           <p className="text-xs sm:text-sm text-slate-600 dark:text-[#B7C9BE] mt-0.5">
             {isEmployee
               ? 'Catat kehadiran masuk, jam pulang, pos jaga, atau pengajuan izin/sakit secara mandiri.'
-              : 'Pencatatan jam masuk, jam keluar, evaluasi ketepatan waktu, dan verifikasi jadwal lampau.'}
+              : 'Pantau jam masuk, jam pulang, keterlambatan, dan lengkapi jadwal yang belum diabsen.'}
           </p>
         </div>
 
@@ -111,7 +111,7 @@ export default function AbsensiPage() {
               className="bg-white dark:bg-[#102017] hover:bg-slate-100 dark:hover:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-slate-300 dark:border-[#528066] px-3.5 min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2"
             >
               <DownloadIcon className="w-4 h-4 text-forest-800 dark:text-[#86EFAC] shrink-0" />
-              <span>Ekspor CSV</span>
+              <span>Unduh Excel (CSV)</span>
             </button>
             <button
               type="button"
@@ -175,10 +175,10 @@ export default function AbsensiPage() {
                 <WarningIcon className="w-5 h-5 text-amber-800 dark:text-[#FDE68A] shrink-0 mt-0.5" />
                 <div className="text-xs leading-relaxed">
                   <p className="font-bold">
-                    Perhatian Verifikasi SDM ({unverified.length} Jadwal Lampau)
+                    Perlu Dicek Admin ({unverified.length} Jadwal Belum Diabsen)
                   </p>
                   <p className="mt-0.5 text-amber-900 dark:text-amber-100">
-                    Terdapat jadwal lampau yang belum memiliki catatan absensi. Data ini tidak langsung ditetapkan sebagai Alpa, melainkan perlu diverifikasi dan dicatat langsung dengan petugas bersangkutan.
+                    Ada jadwal sebelumnya yang belum tercatat absennya. Mohon cek dulu bersama petugas terkait sebelum menentukan status Hadir, Izin, Sakit, atau Alpa.
                   </p>
                 </div>
               </div>
@@ -205,7 +205,7 @@ export default function AbsensiPage() {
                         onClick={() => openModal('absensi', j.id)}
                         className="w-full sm:w-auto px-3.5 min-h-[44px] rounded-md bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold shrink-0 transition-colors"
                       >
-                        Verifikasi & Catat
+                        Cek &amp; Catat Status
                       </button>
                     </div>
                   );

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useHris } from '@/context/HrisContext';
@@ -22,7 +23,7 @@ import {
   useScenicRotation,
 } from '@/components/ScenicBackdrop';
 
-const EMPLOYEE_ALLOWED_PATHS = new Set(['/absensi', '/jadwal', '/penugasan']);
+const EMPLOYEE_ALLOWED_PATHS = new Set(['/absensi', '/jadwal', '/penugasan', '/panduan']);
 
 export function LoginGate() {
   const router = useRouter();
@@ -286,7 +287,7 @@ export function LoginGate() {
                     htmlFor="login-employee-pin"
                     className="block text-xs font-bold text-slate-800 dark:text-[#F1F5F3] mb-1.5"
                   >
-                    2. Verifikasi 4 Digit Akhir No. HP
+                    2. PIN Masuk (4 Angka Terakhir No. HP)
                   </label>
                   {requiredPin4 ? (
                     <input
@@ -320,13 +321,13 @@ export function LoginGate() {
 
                 <div className="p-3 rounded-lg bg-[#fafbfa] dark:bg-[#162B1F] border border-slate-200 dark:border-[#234230] text-[11px] text-slate-600 dark:text-[#B7C9BE] leading-relaxed">
                   <strong className="text-slate-900 dark:text-[#F1F5F3]">
-                    Contoh Uji Coba Cepat:
+                    Contoh Uji Coba:
                   </strong>{' '}
-                  Pilih <span className="font-semibold">Budi Santoso</span> (4 digit akhir HP:{' '}
+                  Pilih <span className="font-semibold">Budi Santoso</span> (PIN:{' '}
                   <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">7890</code>
-                  ) atau <span className="font-semibold">Siti Rahayu</span> (
+                  ) atau <span className="font-semibold">Siti Rahayu</span> (PIN:{' '}
                   <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">6789</code>
-                  ).
+                  ). PIN diambil dari 4 angka terakhir nomor HP terdaftar.
                 </div>
               </form>
             ) : (
@@ -361,12 +362,12 @@ export function LoginGate() {
 
                 <div className="p-3 rounded-lg bg-[#fafbfa] dark:bg-[#162B1F] border border-slate-200 dark:border-[#234230] text-[11px] text-slate-600 dark:text-[#B7C9BE] leading-relaxed">
                   <strong className="text-slate-900 dark:text-[#F1F5F3]">
-                    Kode Akses Simulasi Default:
+                    Kode Akses Demo Admin:
                   </strong>{' '}
                   <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">
                     GENILANGIT2026
                   </code>{' '}
-                  (untuk mengakses seluruh manajemen petugas, jadwal, laporan PDF, dan Sinkronisasi MS Access).
+                  (untuk mengelola petugas, jadwal shift, absensi harian, dan laporan PDF).
                 </div>
               </form>
             )}
@@ -375,9 +376,17 @@ export function LoginGate() {
       </main>
 
       <div className="max-w-lg w-full mx-auto space-y-2.5">
+        <div className="flex justify-center">
+          <Link
+            href="/panduan"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-white/95 hover:bg-white text-forest-950 font-bold text-xs shadow-lg border border-white/40 transition-colors"
+          >
+            Buka Panduan &amp; Cara Pakai Sistem
+          </Link>
+        </div>
         <ScenicCaptionBar rotation={scenic} variant="full" />
         <p className="text-center text-[11px] text-white/95 bg-[#0B2314]/82 backdrop-blur-md border border-white/10 rounded-lg px-3 py-2 leading-relaxed">
-          Sesi login berjalan di browser untuk memisahkan alur operasional harian Karyawan dan Admin SDM tanpa mengubah struktur 7 tabel GENILANGIT_HRIS.accdb.
+          Pilih tab Karyawan untuk absen dan lihat jadwal pribadi, atau tab Admin SDM untuk mengelola seluruh petugas wisata Genilangit.
         </p>
       </div>
     </div>

@@ -57,7 +57,7 @@ export default function PetugasPage() {
             className="bg-white dark:bg-[#102017] hover:bg-slate-100 dark:hover:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-slate-300 dark:border-[#528066] px-3.5 min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2"
           >
             <DownloadIcon className="w-4 h-4 text-forest-800 dark:text-[#86EFAC] shrink-0" />
-            <span>Ekspor CSV</span>
+            <span>Unduh Excel (CSV)</span>
           </button>
           <button
             type="button"

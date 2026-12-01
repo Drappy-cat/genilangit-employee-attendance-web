@@ -108,7 +108,7 @@ export default function JadwalPage() {
           <p className="text-xs sm:text-sm text-slate-600 dark:text-[#B7C9BE] mt-0.5">
             {isEmployee
               ? 'Daftar jadwal shift kerja yang ditetapkan untuk Anda beserta status kehadirannya.'
-              : 'Penetapan jadwal harian, roster 7 hari, salin jadwal, serta pencegahan bentrok shift.'}
+              : 'Atur jadwal harian, tampilan mingguan (7 hari), salin jadwal, serta cegah jadwal ganda.'}
           </p>
         </div>
         {!isEmployee && (
@@ -119,7 +119,7 @@ export default function JadwalPage() {
               className="bg-white dark:bg-[#102017] hover:bg-slate-100 dark:hover:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-slate-300 dark:border-[#528066] px-3.5 min-h-[44px] rounded-lg text-xs sm:text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2"
             >
               <DownloadIcon className="w-4 h-4 text-forest-800 dark:text-[#86EFAC] shrink-0" />
-              <span>Ekspor CSV</span>
+              <span>Unduh Excel (CSV)</span>
             </button>
             <button
               type="button"
@@ -164,7 +164,7 @@ export default function JadwalPage() {
                       : 'bg-slate-50 dark:bg-[#162B1F] text-slate-800 dark:text-[#F1F5F3] border border-slate-300 dark:border-[#528066]'
                   }`}
                 >
-                  Roster 7 Hari
+                  Tampilan Mingguan
                 </button>
               </div>
 
@@ -272,6 +272,9 @@ export default function JadwalPage() {
                     <span>{copyError}</span>
                   </div>
                 )}
+                <p className="text-xs text-slate-600 dark:text-[#B7C9BE]">
+                  Pilih tanggal asal dan tanggal tujuan. Petugas yang sudah punya jadwal di tanggal tujuan otomatis dilewati agar tidak ganda.
+                </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
                   <div>
                     <label
@@ -310,7 +313,7 @@ export default function JadwalPage() {
                     disabled={copying}
                     className="w-full min-h-[44px] rounded-lg bg-forest-700 hover:bg-forest-800 disabled:opacity-60 text-white text-xs font-bold transition-colors"
                   >
-                    {copying ? 'Menyalin Jadwal...' : 'Salin Jadwal Anti-Bentrok'}
+                    {copying ? 'Menyalin Jadwal...' : 'Terapkan Salin Jadwal'}
                   </button>
                 </div>
               </form>

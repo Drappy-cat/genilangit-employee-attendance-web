@@ -251,7 +251,7 @@ export function EmployeeAttendancePanel({ petugas }: { petugas: Petugas }) {
 
             {attendanceState.activeAbsensi.ket && (
               <p className="text-xs text-slate-700 dark:text-[#B7C9BE] bg-[#fafbfa] dark:bg-[#162B1F] p-3 rounded-lg border border-slate-200 dark:border-[#234230]">
-                Catatan Check-in: <strong>{attendanceState.activeAbsensi.ket}</strong>
+                Catatan Masuk: <strong>{attendanceState.activeAbsensi.ket}</strong>
               </p>
             )}
 
@@ -309,7 +309,7 @@ export function EmployeeAttendancePanel({ petugas }: { petugas: Petugas }) {
                   Absensi Hari Ini Sudah Tercatat Lengkap
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-[#B7C9BE] leading-relaxed">
-                  Terima kasih, pencatatan absensi Anda untuk {todayIso} sudah tersimpan. Shift dadakan mandiri dibatasi 1 kali per hari; shift tambahan hari ini hanya dapat dicatat bila Admin SDM sudah menjadwalkannya.
+                  Terima kasih, catatan kehadiran Anda untuk {todayIso} sudah lengkap tersimpan. Jika ada tugas shift tambahan hari ini, hubungi Admin SDM agar jadwalnya ditambahkan terlebih dahulu.
                 </p>
               </div>
             </div>
@@ -335,12 +335,12 @@ export function EmployeeAttendancePanel({ petugas }: { petugas: Petugas }) {
               <h3 className="text-sm font-bold text-slate-900 dark:text-[#F1F5F3]">
                 {attendanceState.mode === 'scheduled'
                   ? 'Konfirmasi Kehadiran Shift Hari Ini'
-                  : 'Catat Absensi Mandiri Hari Ini (Belum Ada Jadwal)'}
+                  : 'Catat Kehadiran Hari Ini'}
               </h3>
               <p className="text-xs text-slate-600 dark:text-[#B7C9BE] mt-0.5">
                 {attendanceState.mode === 'scheduled'
                   ? 'Pilih jadwal shift Anda hari ini lalu catat hadir, izin, atau sakit.'
-                  : 'Karena belum terjadwal hari ini, pilih shift kerja Anda agar sistem otomatis membuatkan jadwal dan menyimpan absensi.'}
+                  : 'Anda belum memiliki jadwal khusus hari ini. Pilih shift kerja di bawah untuk langsung mencatat kehadiran Anda.'}
               </p>
             </div>
 

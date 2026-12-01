@@ -93,7 +93,7 @@ export default function DashboardPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 pb-4 border-b border-[#e2e7e2] dark:border-[#234230]">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-[#F1F5F3] tracking-tight">
-            Ringkasan Eksekutif SDM
+            Ringkasan Operasional &amp; SDM
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-[#B7C9BE] mt-0.5">
             Kesiapan shift harian, kedisiplinan presensi, dan progres tugas lapangan petugas wisata.
@@ -210,7 +210,7 @@ export default function DashboardPage() {
                           : 'text-slate-600 dark:text-[#B7C9BE]'
                       }`}
                     >
-                      Perlu Verifikasi
+                      Belum Diabsen
                     </span>
                     <span
                       className={`w-8 h-8 rounded-lg flex items-center justify-center ${
