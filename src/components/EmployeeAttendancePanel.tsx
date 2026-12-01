@@ -309,7 +309,7 @@ export function EmployeeAttendancePanel({ petugas }: { petugas: Petugas }) {
                   Absensi Hari Ini Sudah Tercatat Lengkap
                 </h3>
                 <p className="text-xs text-slate-600 dark:text-[#B7C9BE] leading-relaxed">
-                  Terima kasih, catatan kehadiran Anda untuk {todayIso} sudah lengkap tersimpan. Jika ada tugas shift tambahan hari ini, hubungi Admin SDM agar jadwalnya ditambahkan terlebih dahulu.
+                  Terima kasih, catatan kehadiran Anda untuk {todayIso} sudah tersimpan dan terkunci (tidak dapat diubah oleh karyawan). Jika ada kesalahan input atau shift tambahan, hubungi Admin SDM.
                 </p>
               </div>
             </div>

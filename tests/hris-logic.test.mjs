@@ -22,6 +22,7 @@ import {
   shouldInvalidateEmployeeSession,
   stepGalleryIndex,
   validateScenicGalleryEntries,
+  verifyAdminCredentials,
   verifyEmployeeCredentials,
 } from '../src/lib/hris-logic.ts';
 import { GENILANGIT_SCENIC_PHOTOS } from '../src/lib/genilangit-photos.ts';
@@ -336,4 +337,13 @@ test('GENILANGIT_SCENIC_PHOTOS meets 2024+ recency and landscape orientation req
     validateScenicGalleryEntries([{ year: 2025, width: 800, height: 1200 }], 2024),
     false
   );
+});
+
+test('verifyAdminCredentials validates default simulation admin username and password', () => {
+  assert.equal(verifyAdminCredentials('admin', 'admin123').ok, true);
+  assert.equal(verifyAdminCredentials(' ADMIN ', ' admin123 ').ok, true);
+  assert.equal(verifyAdminCredentials('', 'admin123').ok, false);
+  assert.equal(verifyAdminCredentials('admin', '').ok, false);
+  assert.equal(verifyAdminCredentials('karyawan', 'admin123').ok, false);
+  assert.equal(verifyAdminCredentials('admin', 'GENILANGIT2026').ok, false);
 });

@@ -1,19 +1,26 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useAuth } from '@/context/AuthContext';
+import {
+  ADMIN_DEFAULT_PASSCODE,
+  ADMIN_DEFAULT_USERNAME,
+  useAuth,
+} from '@/context/AuthContext';
 import { useHris } from '@/context/HrisContext';
 import { useTheme } from '@/context/ThemeContext';
 import { extractPhonePin4, getInitials } from '@/lib/hris-logic';
 import { getAvatarToneClass } from '@/components/StatusBadges';
 import {
   CheckIcon,
+  EyeIcon,
+  EyeOffIcon,
   GenilangitPineMark,
   MoonIcon,
   RefreshIcon,
   SearchIcon,
+  ShieldLockIcon,
   SunIcon,
   WarningIcon,
 } from '@/components/Icons';
@@ -37,8 +44,13 @@ export function LoginGate() {
   const [searchText, setSearchText] = useState('');
   const [selectedId, setSelectedId] = useState<number>(lookups.activePetugas[0]?.id ?? 0);
   const [pinInput, setPinInput] = useState('');
-  const [adminCode, setAdminCode] = useState('');
+  const [showPin, setShowPin] = useState(false);
+  const [adminUsername, setAdminUsername] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
+  const [revealAdminDemo, setRevealAdminDemo] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const adminUsernameRef = useRef<HTMLInputElement | null>(null);
 
   const filteredStaff = useMemo(() => {
     const q = searchText.trim().toLowerCase();
@@ -62,6 +74,14 @@ export function LoginGate() {
     setErrorMsg(null);
   }
 
+  function jumpToAdminLogin() {
+    setActiveTab('admin');
+    setErrorMsg(null);
+    window.setTimeout(() => {
+      adminUsernameRef.current?.focus();
+    }, 50);
+  }
+
   function handleEmployeeSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!effectiveSelectedId) {
@@ -81,12 +101,15 @@ export function LoginGate() {
 
   function handleAdminSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const res = loginAsAdmin(adminCode);
+    const res = loginAsAdmin(adminUsername, adminPassword);
     if (!res.ok) {
       setErrorMsg(res.error);
       return;
     }
-    showToast('Masuk sebagai Administrator SDM.', 'success');
+    showToast('Masuk ke Dashboard & Riwayat Admin SDM.', 'success');
+    if (pathname !== '/') {
+      router.replace('/');
+    }
   }
 
   return (
@@ -101,25 +124,36 @@ export function LoginGate() {
           <span>Poncol, Kab. Magetan</span>
         </div>
 
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-pressed={theme === 'dark'}
-          aria-label={theme === 'dark' ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'}
-          className="inline-flex items-center gap-2 px-3 min-h-[44px] min-w-[44px] rounded-lg border border-slate-200 dark:border-[#528066] bg-white/95 dark:bg-[#102017]/95 backdrop-blur-md text-slate-900 dark:text-[#F1F5F3] hover:bg-white dark:hover:bg-[#162B1F] text-xs font-bold shadow-sm transition-colors"
-        >
-          {theme === 'dark' ? (
-            <>
-              <SunIcon className="w-4 h-4 text-amber-300" />
-              <span>Mode Terang</span>
-            </>
-          ) : (
-            <>
-              <MoonIcon className="w-4 h-4 text-forest-800" />
-              <span>Mode Gelap</span>
-            </>
-          )}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={jumpToAdminLogin}
+            className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg bg-forest-700 hover:bg-forest-600 text-white border border-emerald-400/40 text-xs font-bold shadow-sm transition-colors"
+          >
+            <ShieldLockIcon className="w-4 h-4 text-emerald-200 shrink-0" />
+            <span>Masuk Admin</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-pressed={theme === 'dark'}
+            aria-label={theme === 'dark' ? 'Beralih ke mode terang' : 'Beralih ke mode gelap'}
+            className="inline-flex items-center gap-2 px-3 min-h-[44px] min-w-[44px] rounded-lg border border-slate-200 dark:border-[#528066] bg-white/95 dark:bg-[#102017]/95 backdrop-blur-md text-slate-900 dark:text-[#F1F5F3] hover:bg-white dark:hover:bg-[#162B1F] text-xs font-bold shadow-sm transition-colors"
+          >
+            {theme === 'dark' ? (
+              <>
+                <SunIcon className="w-4 h-4 text-amber-300" />
+                <span>Mode Terang</span>
+              </>
+            ) : (
+              <>
+                <MoonIcon className="w-4 h-4 text-forest-800" />
+                <span>Mode Gelap</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       <main id="main-content" className="max-w-lg w-full mx-auto my-4 sm:my-5">
@@ -168,7 +202,7 @@ export function LoginGate() {
                     : 'text-slate-700 dark:text-[#B7C9BE] hover:text-slate-950 dark:hover:text-[#F1F5F3]'
                 }`}
               >
-                Admin SDM
+                Admin (Dashboard &amp; Riwayat)
               </button>
             </div>
 
@@ -290,20 +324,30 @@ export function LoginGate() {
                     2. PIN Masuk (4 Angka Terakhir No. HP)
                   </label>
                   {requiredPin4 ? (
-                    <input
-                      id="login-employee-pin"
-                      type="password"
-                      inputMode="numeric"
-                      maxLength={4}
-                      required
-                      value={pinInput}
-                      onChange={(e) => {
-                        setPinInput(e.target.value.replace(/\D/g, '').slice(0, 4));
-                        setErrorMsg(null);
-                      }}
-                      placeholder="Masukkan 4 angka terakhir No. HP"
-                      className="w-full px-3 min-h-[44px] rounded-lg border border-slate-300 dark:border-[#528066] bg-white dark:bg-[#09130D] text-base sm:text-xs font-mono tracking-widest text-slate-900 dark:text-[#F1F5F3]"
-                    />
+                    <div className="relative">
+                      <input
+                        id="login-employee-pin"
+                        type={showPin ? 'text' : 'password'}
+                        inputMode="numeric"
+                        maxLength={4}
+                        required
+                        value={pinInput}
+                        onChange={(e) => {
+                          setPinInput(e.target.value.replace(/\D/g, '').slice(0, 4));
+                          setErrorMsg(null);
+                        }}
+                        placeholder="Masukkan 4 angka terakhir No. HP"
+                        className="w-full pl-3 pr-12 min-h-[44px] rounded-lg border border-slate-300 dark:border-[#528066] bg-white dark:bg-[#09130D] text-base sm:text-xs font-mono tracking-widest text-slate-900 dark:text-[#F1F5F3]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPin((prev) => !prev)}
+                        aria-label={showPin ? 'Sembunyikan PIN' : 'Lihat PIN'}
+                        className="absolute right-0.5 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] rounded-md text-slate-600 dark:text-[#B7C9BE] hover:text-slate-950 dark:hover:text-[#F1F5F3] inline-flex items-center justify-center transition-colors"
+                      >
+                        {showPin ? <EyeOffIcon className="w-4 h-4" /> : <EyeIcon className="w-4 h-4" />}
+                      </button>
+                    </div>
                   ) : (
                     <p className="p-3 rounded-lg bg-slate-50 dark:bg-[#162B1F] border border-slate-200 dark:border-[#234230] text-xs text-slate-700 dark:text-[#B7C9BE]">
                       Nomor HP petugas ini belum terisi 4 digit pada master data. Masuk dapat dilakukan langsung dengan memilih nama.
@@ -319,55 +363,152 @@ export function LoginGate() {
                   Masuk ke Sesi Absensi Karyawan
                 </button>
 
-                <div className="p-3 rounded-lg bg-[#fafbfa] dark:bg-[#162B1F] border border-slate-200 dark:border-[#234230] text-[11px] text-slate-600 dark:text-[#B7C9BE] leading-relaxed">
-                  <strong className="text-slate-900 dark:text-[#F1F5F3]">
-                    Contoh Uji Coba:
-                  </strong>{' '}
-                  Pilih <span className="font-semibold">Budi Santoso</span> (PIN:{' '}
-                  <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">7890</code>
-                  ) atau <span className="font-semibold">Siti Rahayu</span> (PIN:{' '}
-                  <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">6789</code>
-                  ). PIN diambil dari 4 angka terakhir nomor HP terdaftar.
+                <div className="p-3 rounded-lg bg-[#fafbfa] dark:bg-[#162B1F] border border-slate-200 dark:border-[#234230] text-[11px] text-slate-600 dark:text-[#B7C9BE] leading-relaxed space-y-1">
+                  <div>
+                    <strong className="text-slate-900 dark:text-[#F1F5F3]">
+                      Contoh Uji Coba:
+                    </strong>{' '}
+                    Pilih <span className="font-semibold">Budi Santoso</span> (PIN:{' '}
+                    <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">7890</code>
+                    ) atau <span className="font-semibold">Siti Rahayu</span> (PIN:{' '}
+                    <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">6789</code>
+                    ).
+                  </div>
+                  <p>
+                    Karyawan hanya dapat mencatat kehadiran pribadi dan melihat jadwal/riwayat (tidak dapat mengubah data sistem).
+                  </p>
                 </div>
               </form>
             ) : (
               <form onSubmit={handleAdminSubmit} className="space-y-4">
                 <div>
                   <label
-                    htmlFor="login-admin-passcode"
+                    htmlFor="login-admin-username"
                     className="block text-xs font-bold text-slate-800 dark:text-[#F1F5F3] mb-1.5"
                   >
-                    Kode Akses Pengelola / Admin SDM *
+                    Username Admin *
                   </label>
                   <input
-                    id="login-admin-passcode"
-                    type="password"
+                    ref={adminUsernameRef}
+                    id="login-admin-username"
+                    type="text"
+                    autoComplete="username"
                     required
-                    value={adminCode}
+                    value={adminUsername}
                     onChange={(e) => {
-                      setAdminCode(e.target.value);
+                      setAdminUsername(e.target.value);
                       setErrorMsg(null);
                     }}
-                    placeholder="Masukkan kode akses Admin SDM"
+                    placeholder="Ketik username admin"
                     className="w-full px-3 min-h-[44px] rounded-lg border border-slate-300 dark:border-[#528066] bg-white dark:bg-[#09130D] text-base sm:text-xs font-mono text-slate-900 dark:text-[#F1F5F3]"
                   />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="login-admin-password"
+                    className="block text-xs font-bold text-slate-800 dark:text-[#F1F5F3] mb-1.5"
+                  >
+                    Password Admin *
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="login-admin-password"
+                      type={showAdminPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      required
+                      value={adminPassword}
+                      onChange={(e) => {
+                        setAdminPassword(e.target.value);
+                        setErrorMsg(null);
+                      }}
+                      placeholder="Masukkan password admin"
+                      className="w-full pl-3 pr-12 min-h-[44px] rounded-lg border border-slate-300 dark:border-[#528066] bg-white dark:bg-[#09130D] text-base sm:text-xs font-mono text-slate-900 dark:text-[#F1F5F3]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowAdminPassword((prev) => !prev)}
+                      aria-label={
+                        showAdminPassword ? 'Sembunyikan password admin' : 'Lihat password admin'
+                      }
+                      className="absolute right-0.5 top-1/2 -translate-y-1/2 min-h-[40px] min-w-[40px] rounded-md text-slate-600 dark:text-[#B7C9BE] hover:text-slate-950 dark:hover:text-[#F1F5F3] inline-flex items-center justify-center transition-colors"
+                    >
+                      {showAdminPassword ? (
+                        <EyeOffIcon className="w-4 h-4" />
+                      ) : (
+                        <EyeIcon className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 <button
                   type="submit"
                   className="w-full min-h-[44px] rounded-lg bg-forest-700 hover:bg-forest-800 text-white text-xs sm:text-sm font-bold transition-colors"
                 >
-                  Masuk ke Panel Admin SDM
+                  Masuk ke Dashboard &amp; Riwayat Admin
                 </button>
 
-                <div className="p-3 rounded-lg bg-[#fafbfa] dark:bg-[#162B1F] border border-slate-200 dark:border-[#234230] text-[11px] text-slate-600 dark:text-[#B7C9BE] leading-relaxed">
-                  <strong className="text-slate-900 dark:text-[#F1F5F3]">
-                    Kode Akses Demo Admin:
-                  </strong>{' '}
-                  <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">
-                    GENILANGIT2026
-                  </code>{' '}
-                  (untuk mengelola petugas, jadwal shift, absensi harian, dan laporan PDF).
+                <div className="p-3 rounded-lg bg-[#fafbfa] dark:bg-[#162B1F] border border-slate-200 dark:border-[#234230] text-[11px] text-slate-700 dark:text-[#B7C9BE] leading-relaxed space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong className="text-slate-900 dark:text-[#F1F5F3]">
+                      Akun Simulasi Admin
+                    </strong>
+                    <button
+                      type="button"
+                      onClick={() => setRevealAdminDemo((prev) => !prev)}
+                      aria-expanded={revealAdminDemo}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white dark:bg-[#102017] hover:bg-slate-100 dark:hover:bg-[#1E3A2A] border border-slate-300 dark:border-[#528066] text-forest-800 dark:text-[#A7F3D0] font-bold transition-colors"
+                    >
+                      {revealAdminDemo ? (
+                        <>
+                          <EyeOffIcon className="w-3.5 h-3.5" />
+                          <span>Sembunyikan</span>
+                        </>
+                      ) : (
+                        <>
+                          <EyeIcon className="w-3.5 h-3.5" />
+                          <span>Klik untuk Lihat</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setRevealAdminDemo((prev) => !prev)}
+                    className="w-full text-left px-2.5 py-2 rounded-md bg-white dark:bg-[#09130D] border border-slate-200 dark:border-[#234230] flex flex-wrap items-center justify-between gap-2 hover:border-forest-600 transition-colors"
+                  >
+                    <span>
+                      Username:{' '}
+                      <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">
+                        {revealAdminDemo ? ADMIN_DEFAULT_USERNAME : '•••••'}
+                      </code>
+                    </span>
+                    <span>
+                      Password:{' '}
+                      <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">
+                        {revealAdminDemo ? ADMIN_DEFAULT_PASSCODE : '••••••••'}
+                      </code>
+                    </span>
+                  </button>
+
+                  {revealAdminDemo && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                      <span>Hanya akun Admin yang berhak mengubah data pegawai, jadwal, &amp; absensi.</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAdminUsername(ADMIN_DEFAULT_USERNAME);
+                          setAdminPassword(ADMIN_DEFAULT_PASSCODE);
+                          setErrorMsg(null);
+                        }}
+                        className="px-2.5 py-1 rounded bg-forest-700 hover:bg-forest-800 text-white font-bold transition-colors"
+                      >
+                        Isi Otomatis
+                      </button>
+                    </div>
+                  )}
                 </div>
               </form>
             )}

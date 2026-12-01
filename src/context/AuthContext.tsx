@@ -10,7 +10,10 @@ import React, {
 } from 'react';
 import { useHris } from '@/context/HrisContext';
 import {
+  ADMIN_SIMULATION_PASSWORD,
+  ADMIN_SIMULATION_USERNAME,
   shouldInvalidateEmployeeSession,
+  verifyAdminCredentials,
   verifyEmployeeCredentials,
 } from '@/lib/hris-logic';
 import type { AuthSession } from '@/types/hris';
@@ -19,8 +22,10 @@ const AUTH_STORAGE_KEY = 'GENILANGIT_AUTH_SESSION_V1';
 const AUTH_CHANGE_EVENT = 'genilangit-auth-change';
 const SERVER_SENTINEL = '__ssr__';
 
+export const ADMIN_DEFAULT_USERNAME =
+  process.env.NEXT_PUBLIC_ADMIN_USERNAME || ADMIN_SIMULATION_USERNAME;
 export const ADMIN_DEFAULT_PASSCODE =
-  process.env.NEXT_PUBLIC_ADMIN_PASSCODE || 'GENILANGIT2026';
+  process.env.NEXT_PUBLIC_ADMIN_PASSCODE || ADMIN_SIMULATION_PASSWORD;
 
 interface AuthContextValue {
   session: AuthSession | null;
@@ -29,7 +34,7 @@ interface AuthContextValue {
     petugasId: number,
     pinInput: string
   ) => { ok: true } | { ok: false; error: string };
-  loginAsAdmin: (passcode: string) => { ok: true } | { ok: false; error: string };
+  loginAsAdmin: (username: string, password: string) => { ok: true } | { ok: false; error: string };
   logout: () => void;
 }
 
@@ -137,9 +142,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const loginAsAdmin = useCallback(
-    (passcode: string): { ok: true } | { ok: false; error: string } => {
-      if (passcode.trim() !== ADMIN_DEFAULT_PASSCODE) {
-        return { ok: false, error: 'Kode akses Admin SDM tidak sesuai.' };
+    (username: string, password: string): { ok: true } | { ok: false; error: string } => {
+      const check = verifyAdminCredentials(
+        username,
+        password,
+        ADMIN_DEFAULT_USERNAME,
+        ADMIN_DEFAULT_PASSCODE
+      );
+      if (!check.ok) {
+        return check;
       }
       persistSession({ role: 'admin' });
       return { ok: true };

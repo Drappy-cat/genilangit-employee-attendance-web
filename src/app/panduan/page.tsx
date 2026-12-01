@@ -47,7 +47,7 @@ const EMPLOYEE_STEPS: GuideStep[] = [
     imageSrc: '/images/panduan/01-login-karyawan.png',
     imageAlt: 'Tampilan layar masuk Portal GENILANGIT HRIS untuk memilih nama karyawan dan PIN',
     width: 1920,
-    height: 1644,
+    height: 1676,
   },
   {
     stepNumber: 2,
@@ -104,9 +104,9 @@ const EMPLOYEE_STEPS: GuideStep[] = [
       'Menu Tugas Saya merangkum pekerjaan khusus di area wisata di luar rutinitas pos jaga.',
     bullets: [
       'Klik Tugas Saya untuk melihat rincian tugas, tingkat prioritas, dan tanggal target.',
-      'Periksa status tugas (Belum Dikerjakan, Sedang Dikerjakan, atau Selesai) serta catatan arahan Admin.',
+      'Periksa status tugas (Belum Dikerjakan, Sedang Dikerjakan, atau Selesai) secara baca saja sesuai pembaruan Admin SDM.',
     ],
-    tip: 'Angka penanda di samping menu Tugas Saya menandakan jumlah tugas aktif yang masih berjalan.',
+    tip: 'Karyawan hanya dapat memantau daftar tugas dan riwayat tanpa hak mengubah data; perubahan status tugas dilakukan oleh Admin SDM.',
     imageSrc: '/images/panduan/05-penugasan-karyawan.png',
     imageAlt: 'Halaman Tugas Saya yang menampilkan daftar tugas lapangan milik karyawan',
     width: 1920,
@@ -119,13 +119,13 @@ const ADMIN_STEPS: GuideStep[] = [
     stepNumber: 1,
     title: 'Pantau Ringkasan Harian di Dashboard',
     summary:
-      'Masuk melalui tab Admin SDM menggunakan kode akses untuk membuka panel kendali operasional.',
+      'Tekan tombol Masuk Admin di layar awal lalu login menggunakan username dan password Admin untuk membuka pusat kendali.',
     bullets: [
       'Kartu hijau kiri atas memperlihatkan persentase staf yang sudah hadir pada jadwal hari ini.',
       'Kartu kuning Belum Diabsen menghitung jadwal hari sebelumnya yang masih perlu dicek.',
       'Dua grafik di bawah memantau perbandingan Hadir/Izin/Sakit/Belum Absen serta sebaran personel tiap divisi.',
     ],
-    tip: 'Kode akses demo pengelola default: GENILANGIT2026.',
+    tip: 'Akun simulasi Admin: username admin, password admin123 (klik "Klik untuk Lihat" pada kotak Akun Simulasi Admin di layar login).',
     imageSrc: '/images/panduan/06-admin-dashboard.png',
     imageAlt: 'Dashboard Ringkasan Operasional dan SDM Admin GENILANGIT HRIS',
     width: 1920,
@@ -378,9 +378,9 @@ export default function PanduanPage() {
             <span>Akses Admin SDM</span>
           </div>
           <p className="text-xs text-slate-700 dark:text-[#B7C9BE] leading-relaxed">
-            Buka tab <strong>Admin SDM</strong> di halaman masuk, lalu masukkan kode akses pengelola{' '}
-            <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">GENILANGIT2026</code> untuk
-            mengatur jadwal, data staf, dan laporan.
+            Klik tombol <strong>Masuk Admin</strong> atau tab <strong>Admin (Dashboard &amp; Riwayat)</strong>, lalu masuk dengan username{' '}
+            <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">admin</code> &amp; password{' '}
+            <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">admin123</code> (hanya Admin yang bisa mengubah data).
           </p>
         </div>
 

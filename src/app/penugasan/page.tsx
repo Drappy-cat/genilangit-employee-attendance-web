@@ -88,6 +88,13 @@ export default function PenugasanPage() {
 
       <DataViewState>
         <div className="space-y-5 sm:space-y-6">
+          {isEmployee && (
+            <div className="bg-slate-50 dark:bg-[#162B1F] border border-slate-200 dark:border-[#234230] text-slate-700 dark:text-[#B7C9BE] rounded-xl px-4 py-3 text-xs leading-relaxed">
+              <strong className="text-slate-900 dark:text-[#F1F5F3]">Mode Baca Saja:</strong>{' '}
+              Daftar tugas ditampilkan agar petugas mengetahui pekerjaan lapangan. Perubahan status atau penugasan baru hanya dapat dilakukan oleh Admin SDM.
+            </div>
+          )}
+
           <div className="bg-white dark:bg-[#102017] p-3.5 sm:p-4 rounded-xl border border-[#e2e7e2] dark:border-[#234230] flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div
               className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full lg:w-auto"
@@ -197,7 +204,9 @@ export default function PenugasanPage() {
                         </span>
                       </div>
                       <div className="shrink-0">
-                        {p.status === 'Belum Dikerjakan' ? (
+                        {isEmployee ? (
+                          <AssignmentStatusBadge status={p.status} />
+                        ) : p.status === 'Belum Dikerjakan' ? (
                           <button
                             type="button"
                             disabled={busyId === p.id}

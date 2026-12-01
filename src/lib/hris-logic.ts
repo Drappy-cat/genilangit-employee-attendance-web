@@ -492,3 +492,26 @@ export function validateScenicGalleryEntries(
       item.width > item.height
   );
 }
+
+export const ADMIN_SIMULATION_USERNAME = 'admin';
+export const ADMIN_SIMULATION_PASSWORD = 'admin123';
+
+export function verifyAdminCredentials(
+  usernameInput: string,
+  passwordInput: string,
+  expectedUsername = ADMIN_SIMULATION_USERNAME,
+  expectedPassword = ADMIN_SIMULATION_PASSWORD
+): { ok: true } | { ok: false; error: string } {
+  const cleanUser = usernameInput.trim().toLowerCase();
+  const cleanPass = passwordInput.trim();
+  if (!cleanUser) {
+    return { ok: false, error: 'Username Admin wajib diisi.' };
+  }
+  if (!cleanPass) {
+    return { ok: false, error: 'Password Admin wajib diisi.' };
+  }
+  if (cleanUser !== expectedUsername.trim().toLowerCase() || cleanPass !== expectedPassword.trim()) {
+    return { ok: false, error: 'Username atau password Admin SDM tidak sesuai.' };
+  }
+  return { ok: true };
+}
