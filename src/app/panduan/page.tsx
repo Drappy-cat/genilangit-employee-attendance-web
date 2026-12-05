@@ -116,70 +116,102 @@ const EMPLOYEE_STEPS: GuideStep[] = [
 const ADMIN_STEPS: GuideStep[] = [
   {
     stepNumber: 1,
+    title: 'Masuk ke Akun Admin SDM',
+    summary:
+      'Gunakan pintasan Masuk Admin atau tab Admin (Dashboard) di layar awal untuk membuka seluruh fitur kelola SDM.',
+    bullets: [
+      'Klik tombol Masuk Admin di pojok kanan atas atau tab Admin (Dashboard) pada panel masuk.',
+      'Pada kotak Akun Simulasi Admin, klik tombol Klik untuk Lihat untuk membuka username dan password tersembunyi, lalu tekan Isi Otomatis jika ingin mengisi kolom login secara cepat.',
+      'Anda juga dapat mengklik ikon mata di kotak password untuk memeriksa ketikan sebelum menekan Masuk ke Dashboard & Riwayat Admin.',
+    ],
+    tip: 'Akun simulasi Admin: username admin, password admin123. Karyawan biasa tidak dapat mengubah data maupun masuk ke panel Admin.',
+    imageSrc: '/images/panduan/06-login-admin.png',
+    imageAlt: 'Layar login Admin SDM dengan kotak Akun Simulasi Admin yang sudah dibuka serta tombol Isi Otomatis',
+    width: 1920,
+    height: 1976,
+  },
+  {
+    stepNumber: 2,
     title: 'Pantau Ringkasan Harian di Dashboard',
     summary:
-      'Tekan tombol Masuk Admin di layar awal lalu login menggunakan username dan password Admin untuk membuka pusat kendali.',
+      'Setelah masuk sebagai Admin SDM, halaman Ringkasan Operasional & SDM langsung menampilkan KPI dan grafik hari ini.',
     bullets: [
-      'Kartu hijau kiri atas memperlihatkan persentase staf yang sudah hadir pada jadwal hari ini.',
-      'Dua grafik dan kartu kuning Belum Diabsen memantau kehadiran, sebaran divisi, serta jadwal lalu yang perlu dicek.',
-      'Gulir sedikit ke bawah pada Dashboard untuk membuka Peta Lokasi & Penempatan Karyawan (7 Pos Wisata + Google Maps) guna mengatur penempatan pos staf secara langsung.',
+      'Kartu hijau kiri atas memperlihatkan persentase dan jumlah staf yang sudah hadir pada jadwal hari ini.',
+      'Kartu kuning Belum Diabsen menghitung jadwal lalu yang belum tercatat status kehadirannya.',
+      'Dua panel grafik memperlihatkan tren kehadiran 7 hari serta komposisi status petugas aktif saat ini.',
     ],
-    tip: 'Akun simulasi Admin: username admin, password admin123 (klik "Klik untuk Lihat" pada kotak Akun Simulasi Admin di layar login).',
-    imageSrc: '/images/panduan/06-admin-dashboard.png',
+    tip: 'Gunakan tombol cepat di bawah ringkasan atau menu kiri (menu bawah di HP) untuk berpindah halaman.',
+    imageSrc: '/images/panduan/07-admin-dashboard.png',
     imageAlt: 'Dashboard Ringkasan Operasional dan SDM Admin GENILANGIT HRIS',
     width: 1920,
     height: 1260,
   },
   {
-    stepNumber: 2,
-    title: 'Kelola Data Petugas & Nomor HP (PIN)',
+    stepNumber: 3,
+    title: 'Atur Penempatan 7 Pos Wisata di Peta',
+    summary:
+      'Pada bagian bawah Dashboard tersedia Peta Lokasi & Penempatan Karyawan Genilangit untuk memantau dan menugaskan posisi pos jaga.',
+    bullets: [
+      'Pilih tab Peta 7 Pos Wisata untuk melihat skema titik pos taman, atau Google Maps Lokasi untuk membuka lokasi asli di Poncol, Magetan.',
+      'Klik pin pos di peta (misalnya Gardu Pandang, Jalur Trekking, atau Loket Utama) untuk melihat staf yang sedang bertugas hari ini dan personel siaga divisi terkait.',
+      'Pada panel kanan Atur Penempatan Karyawan ke Pos Ini, pilih Pos Penempatan, Shift, dan Karyawan Aktif lalu tekan Tempatkan ke Pos agar jadwal langsung tersimpan.',
+    ],
+    tip: 'Peta interaktif 7 pos wisata juga tampil di layar login awal sehingga karyawan dapat melihat pos tugas mereka sebelum absen.',
+    imageSrc: '/images/panduan/08-admin-peta-penempatan.png',
+    imageAlt: 'Peta Lokasi 7 Pos Wisata Genilangit dan formulir penempatan karyawan di Dashboard Admin',
+    width: 1440,
+    height: 1053,
+  },
+  {
+    stepNumber: 4,
+    title: 'Kelola Data Petugas & Cek PIN (4 Angka No. HP)',
     summary:
       'Seluruh profil pegawai wisata beserta status aktif/nonaktif dikelola dari menu Data Petugas.',
     bullets: [
-      'Gunakan tombol + Tambah Petugas untuk mendaftarkan anggota baru dan jabatannya.',
-      'Pastikan nomor HP ditulis benar karena 4 angka terakhir otomatis menjadi PIN login karyawan.',
-      'Gunakan Unduh Excel (CSV) kapan saja bila ingin mengolah daftar pegawai di Microsoft Excel.',
+      'Gunakan tombol + Tambah Petugas untuk mendaftarkan pegawai baru beserta divisi jabatannya.',
+      'Pastikan nomor HP diisi benar karena 4 angka terakhir otomatis menjadi PIN login karyawan.',
+      'Gunakan tombol daya (Nonaktifkan / Aktifkan Kembali) untuk menyesuaikan keaktifan staf serta Unduh Excel (CSV) untuk rekap di Microsoft Excel.',
     ],
-    tip: 'Untuk pegawai yang sudah berhenti bekerja, ubah status menjadi Nonaktif agar arsip absensinya tetap aman.',
-    imageSrc: '/images/panduan/07-admin-petugas.png',
+    tip: 'Untuk pegawai yang berhenti bekerja, ubah status menjadi Nonaktif agar arsip absensi lamanya tetap aman.',
+    imageSrc: '/images/panduan/09-admin-petugas.png',
     imageAlt: 'Halaman Data Petugas pada panel Admin SDM',
     width: 1920,
     height: 1260,
   },
   {
-    stepNumber: 3,
+    stepNumber: 5,
     title: 'Susun & Salin Jadwal Kerja Mingguan',
     summary:
-      'Halaman Jadwal Kerja membantu penyusunan shift secara cepat tanpa khawatir bentrok ganda.',
+      'Halaman Jadwal Kerja membantu penyusunan shift secara cepat tanpa khawatir jadwal ganda pada hari yang sama.',
     bullets: [
-      'Tekan tombol Tampilan Mingguan untuk melihat jadwal 7 hari dalam satu layar.',
+      'Tekan tombol Tampilan Mingguan untuk melihat susunan jadwal 7 hari dalam satu layar.',
       'Gunakan tombol Salin Jadwal, lalu pilih Tanggal Asal dan Tanggal Tujuan untuk menggandakan jadwal secara massal.',
-      'Jika seorang petugas sudah punya jadwal pada tanggal tujuan, sistem otomatis melewatinya.',
+      'Klik tombol hijau Buat Jadwal untuk menambah penugasan shift satuan secara cepat.',
     ],
-    tip: 'Klik + Buat Jadwal di kanan atas untuk menambah jadwal perorangan atau per shift secara langsung.',
-    imageSrc: '/images/panduan/08-admin-jadwal-mingguan.png',
+    tip: 'Jika seorang petugas sudah memiliki jadwal pada tanggal tujuan saat penyalinan, sistem otomatis melewatinya agar tidak bentrok.',
+    imageSrc: '/images/panduan/10-admin-jadwal-mingguan.png',
     imageAlt: 'Tampilan Mingguan 7 Hari dan fitur Salin Jadwal pada menu Jadwal Kerja',
     width: 1920,
     height: 1260,
   },
   {
-    stepNumber: 4,
+    stepNumber: 6,
     title: 'Lengkapi Absensi & Cek Jadwal Terlewat',
     summary:
       'Admin SDM memantau semua catatan absensi harian serta menindaklanjuti jadwal yang belum diisi.',
     bullets: [
       'Kotak peringatan kuning di atas menampilkan daftar jadwal lalu yang belum memiliki catatan kehadiran.',
       'Klik tombol Cek & Catat Status pada baris petugas terkait untuk mengisi Hadir, Izin, Sakit, atau Alpa.',
-      'Gunakan filter tanggal dan nama petugas untuk memeriksa keterlambatan secara cepat.',
+      'Gunakan + Catat Absensi untuk input manual oleh Admin, serta filter tanggal dan Unduh Excel (CSV) saat memeriksa keterlambatan.',
     ],
     tip: 'Setiap jadwal hanya terhubung ke satu data absensi sehingga tidak terjadi catatan ganda.',
-    imageSrc: '/images/panduan/09-admin-absensi.png',
+    imageSrc: '/images/panduan/11-admin-absensi.png',
     imageAlt: 'Halaman Absensi dan Kehadiran Admin beserta peringatan jadwal yang perlu dicek',
     width: 1920,
     height: 1260,
   },
   {
-    stepNumber: 5,
+    stepNumber: 7,
     title: 'Buat & Cetak Laporan Resmi Ber-Kop Surat',
     summary:
       'Siapkan arsip bulanan tanpa mengetik ulang di dokumen terpisah lewat menu Pusat Laporan.',
@@ -189,7 +221,7 @@ const ADMIN_STEPS: GuideStep[] = [
       'Klik tombol hijau Cetak / Simpan PDF untuk mencetak ke printer atau menyimpan dalam format PDF.',
     ],
     tip: 'Kop surat Wisata Alam Genilangit dan tanggal cetak otomatis disesuaikan untuk ukuran kertas A4.',
-    imageSrc: '/images/panduan/10-admin-laporan.png',
+    imageSrc: '/images/panduan/12-admin-laporan.png',
     imageAlt: 'Pratinjau Laporan Resmi Ber-Kop Surat pada halaman Pusat Laporan Admin SDM',
     width: 1920,
     height: 1260,
@@ -377,8 +409,9 @@ export default function PanduanPage() {
             <span>Akses Admin SDM</span>
           </div>
           <p className="text-xs text-slate-700 dark:text-[#B7C9BE] leading-relaxed">
-            Klik tombol <strong>Masuk Admin</strong> atau tab <strong>Admin (Dashboard &amp; Riwayat)</strong>, lalu masuk dengan username{' '}
-            <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">admin</code> &amp; password{' '}
+            Klik tombol <strong>Masuk Admin</strong> atau tab <strong>Admin (Dashboard)</strong>, lalu buka kotak{' '}
+            <em>Akun Simulasi Admin</em> dengan menekan <strong>Klik untuk Lihat</strong> untuk melihat
+            username <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">admin</code> &amp; password{' '}
             <code className="font-mono font-bold text-slate-900 dark:text-[#A7F3D0]">admin123</code> (hanya Admin yang bisa mengubah data).
           </p>
         </div>
@@ -511,11 +544,11 @@ export default function PanduanPage() {
               <ul className="text-xs text-slate-700 dark:text-[#B7C9BE] space-y-2 leading-relaxed">
                 <li>
                   <strong className="text-slate-900 dark:text-[#F1F5F3]">Lupa PIN masuk?</strong> PIN karyawan diambil
-                  dari 4 angka terakhir nomor HP. Hubungi Admin SDM untuk melihat atau memperbarui nomor HP Anda.
+                  dari 4 angka terakhir nomor HP. Hubungi Admin SDM untuk mengecek nomor HP yang terdaftar di menu Data Petugas.
                 </li>
                 <li>
-                  <strong className="text-slate-900 dark:text-[#F1F5F3]">Salah tekan jam masuk atau status?</strong>{' '}
-                  Laporkan kepada Admin SDM agar catatan kehadiran dapat diperbaiki lewat menu Absensi &amp; Kehadiran.
+                  <strong className="text-slate-900 dark:text-[#F1F5F3]">Salah tekan jam masuk atau jadwal?</strong>{' '}
+                  Laporkan kepada Admin SDM agar catatan kehadiran yang belum lengkap atau jadwal terkait dapat disesuaikan dari panel Admin.
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-[#F1F5F3]">Kenapa tombol Admin tidak terlihat?</strong>{' '}
