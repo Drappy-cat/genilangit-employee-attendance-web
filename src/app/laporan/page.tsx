@@ -5,7 +5,7 @@ import { useHris } from '@/context/HrisContext';
 import { evaluateAttendancePunctuality, isDateInRange } from '@/lib/hris-logic';
 import { DataViewState } from '@/components/DataViewState';
 import { PunctualityText } from '@/components/StatusBadges';
-import { GenilangitPineMark, PrintIcon } from '@/components/Icons';
+import { GenilangitBrandLogo, PrintIcon } from '@/components/Icons';
 import type { ReportType } from '@/types/hris';
 
 const REPORT_TYPES: { id: ReportType; label: string; heading: string }[] = [
@@ -227,9 +227,11 @@ export default function LaporanPage() {
           >
             <div className="border-b-2 border-forest-950 dark:border-[#528066] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3 sm:gap-4">
-                <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-forest-950 dark:bg-forest-700 text-white flex items-center justify-center shrink-0">
-                  <GenilangitPineMark className="w-6 h-6 sm:w-7 sm:h-7" />
-                </div>
+                <GenilangitBrandLogo
+                  variant="ikon-bulat"
+                  size={60}
+                  className="w-13 h-13 sm:w-15 sm:h-15"
+                />
                 <div className="min-w-0">
                   <h2 className="text-base sm:text-xl font-extrabold text-forest-950 dark:text-[#F1F5F3] uppercase tracking-wide">
                     WISATA ALAM GENILANGIT

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 
 export function generateImageMetadata() {
@@ -20,7 +22,10 @@ export function generateImageMetadata() {
 export default async function Icon({ id }: { id: Promise<string | number> }) {
   const iconId = String(await id);
   const px = iconId === '512' ? 512 : 192;
-  const svgSize = Math.round(px * 0.62);
+  const imgPx = Math.round(px * 0.88);
+  const logoBase64 = readFileSync(
+    join(process.cwd(), 'public/images/logo/logo-genilangit-ikon-bulat-lengkap.png')
+  ).toString('base64');
 
   return new ImageResponse(
     (
@@ -32,15 +37,17 @@ export default async function Icon({ id }: { id: Promise<string | number> }) {
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: '#0F381E',
-          borderRadius: Math.round(px * 0.2),
+          borderRadius: Math.round(px * 0.5),
         }}
       >
-        <svg width={svgSize} height={svgSize} viewBox="0 0 24 24" fill="none">
-          <path
-            d="M12 2L6.5 9.5h3.2L5 15.5h3.6L4.5 20h6.5v2.5h2V20h6.5l-4.1-4.5H19l-4.7-6h3.2L12 2z"
-            fill="#ffffff"
-          />
-        </svg>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={`data:image/png;base64,${logoBase64}`}
+          alt="GENILANGIT HRIS"
+          width={imgPx}
+          height={imgPx}
+          style={{ borderRadius: '50%' }}
+        />
       </div>
     ),
     { width: px, height: px }

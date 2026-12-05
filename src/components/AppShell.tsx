@@ -16,7 +16,7 @@ import {
   CloseIcon,
   DashboardIcon,
   DatabaseIcon,
-  GenilangitPineMark,
+  GenilangitBrandLogo,
   IdCardIcon,
   ListCheckIcon,
   LogoutIcon,
@@ -120,8 +120,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         className="min-h-dvh flex items-center justify-center p-6 bg-[var(--bg-canvas)] text-[var(--text-primary)]"
       >
         <div className="bg-white dark:bg-[#102017] border border-[#e2e7e2] dark:border-[#234230] rounded-xl px-6 py-5 text-center space-y-2 max-w-sm w-full">
-          <div className="w-10 h-10 rounded-lg bg-forest-950 dark:bg-forest-700 text-white flex items-center justify-center mx-auto">
-            <GenilangitPineMark className="w-5 h-5" />
+          <div className="flex justify-center">
+            <GenilangitBrandLogo variant="ikon-bulat" size={44} className="w-11 h-11" priority />
           </div>
           <p className="text-sm font-bold text-slate-900 dark:text-[#F1F5F3]">
             Menyiapkan Sesi GENILANGIT HRIS...
@@ -141,9 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="min-h-dvh flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
             <header className="sticky top-0 z-20 bg-white dark:bg-[#102017] border-b border-[#e2e7e2] dark:border-[#234230] px-3 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-2 no-print">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-forest-950 dark:bg-forest-700 text-white flex items-center justify-center shrink-0">
-                  <GenilangitPineMark className="w-4 h-4" />
-                </div>
+                <GenilangitBrandLogo variant="ikon-bulat" size={34} className="w-8 h-8" priority />
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-slate-900 dark:text-[#F1F5F3] truncate">
                     Panduan GENILANGIT HRIS
@@ -345,9 +343,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           }`}
         >
           <div className={`flex items-center gap-3 min-w-0 ${collapsed ? 'sr-only' : ''}`}>
-            <div className="w-9 h-9 rounded-lg bg-forest-950 dark:bg-forest-700 text-white flex items-center justify-center shrink-0">
-              <GenilangitPineMark className="w-5 h-5" />
-            </div>
+            <GenilangitBrandLogo variant="ikon-bulat" size={40} className="w-10 h-10" priority />
             <div className="min-w-0">
               <p className="font-bold text-slate-900 dark:text-[#F1F5F3] text-sm leading-tight truncate">
                 GENILANGIT HRIS
@@ -359,9 +355,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           {collapsed && (
-            <div className="w-9 h-9 rounded-lg bg-forest-950 dark:bg-forest-700 text-white flex items-center justify-center shrink-0">
-              <GenilangitPineMark className="w-5 h-5" />
-            </div>
+            <GenilangitBrandLogo variant="ikon-bulat" size={38} className="w-9 h-9" priority />
           )}
 
           {isMobileDrawer ? (

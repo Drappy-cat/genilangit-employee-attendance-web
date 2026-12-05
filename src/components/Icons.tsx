@@ -1,4 +1,42 @@
 import React from 'react';
+import Image from 'next/image';
+
+export type GenilangitLogoVariant =
+  | 'ikon-bulat'
+  | 'ikon-transparan'
+  | 'lengkap-bulat'
+  | 'lengkap-transparan';
+
+const GENILANGIT_LOGO_PATHS: Record<GenilangitLogoVariant, string> = {
+  'ikon-bulat': '/images/logo/logo-genilangit-ikon-bulat-lengkap.png',
+  'ikon-transparan': '/images/logo/logo-genilangit-ikon-bulat-transparan.png',
+  'lengkap-bulat': '/images/logo/logo-genilangit-lengkap-bulat.png',
+  'lengkap-transparan': '/images/logo/logo-genilangit-lengkap-transparan.png',
+};
+
+export function GenilangitBrandLogo({
+  variant = 'ikon-bulat',
+  size = 40,
+  className = '',
+  priority = false,
+}: {
+  variant?: GenilangitLogoVariant;
+  size?: number;
+  className?: string;
+  priority?: boolean;
+}) {
+  return (
+    <Image
+      src={GENILANGIT_LOGO_PATHS[variant]}
+      alt="Logo GENILANGIT HRIS"
+      width={size}
+      height={size}
+      sizes={`${size}px`}
+      priority={priority}
+      className={`rounded-full object-contain shrink-0 ${className}`}
+    />
+  );
+}
 
 interface IconProps {
   className?: string;

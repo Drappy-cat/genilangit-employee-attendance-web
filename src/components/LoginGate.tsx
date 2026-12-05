@@ -16,7 +16,7 @@ import {
   CheckIcon,
   EyeIcon,
   EyeOffIcon,
-  GenilangitPineMark,
+  GenilangitBrandLogo,
   MoonIcon,
   RefreshIcon,
   SearchIcon,
@@ -121,7 +121,7 @@ export function LoginGate() {
 
       <div className="max-w-6xl w-full mx-auto flex items-center justify-between gap-2">
         <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 min-h-[44px] rounded-lg bg-[#0B2314]/88 backdrop-blur-md border border-white/15 text-emerald-100 text-xs font-semibold shadow-sm min-w-0">
-          <GenilangitPineMark className="w-4 h-4 text-emerald-300 shrink-0" />
+          <GenilangitBrandLogo variant="ikon-bulat" size={24} className="w-6 h-6" priority />
           <span className="sm:hidden truncate">Genilangit</span>
           <span className="hidden sm:inline truncate">Poncol, Kab. Magetan</span>
         </div>
@@ -165,9 +165,12 @@ export function LoginGate() {
         <div className="lg:col-span-5 space-y-3">
           <section className="bg-white/95 dark:bg-[#102017]/95 backdrop-blur-md rounded-2xl border border-white/70 dark:border-[#2F6143] shadow-2xl overflow-hidden">
             <div className="bg-forest-950 dark:bg-[#123320] border-b border-transparent dark:border-[#2F6143] px-4 py-4 sm:px-6 sm:py-5 text-white flex items-center gap-3.5">
-              <div className="w-11 h-11 rounded-xl bg-forest-800 dark:bg-forest-700 text-emerald-100 flex items-center justify-center shrink-0">
-                <GenilangitPineMark className="w-6 h-6" />
-              </div>
+              <GenilangitBrandLogo
+                variant="ikon-bulat"
+                size={48}
+                className="w-11 h-11 sm:w-12 sm:h-12 shadow-sm"
+                priority
+              />
               <div className="min-w-0">
                 <h1 className="text-base sm:text-xl font-extrabold tracking-tight leading-tight">
                   Portal Masuk GENILANGIT HRIS
