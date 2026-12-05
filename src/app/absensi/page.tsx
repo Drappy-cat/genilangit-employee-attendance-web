@@ -11,7 +11,7 @@ import {
 import { DataViewState, EmptyState } from '@/components/DataViewState';
 import { EmployeeAttendancePanel } from '@/components/EmployeeAttendancePanel';
 import { AttendanceStatusBadge, PunctualityText } from '@/components/StatusBadges';
-import { ClipboardUserIcon, DownloadIcon, WarningIcon } from '@/components/Icons';
+import { ClipboardUserIcon, DownloadIcon, EditIcon, WarningIcon } from '@/components/Icons';
 
 export default function AbsensiPage() {
   const { session } = useAuth();
@@ -388,6 +388,18 @@ export default function AbsensiPage() {
                         {a.ket && (
                           <p className="text-slate-700 dark:text-[#B7C9BE]">Catatan: {a.ket}</p>
                         )}
+
+                        {!isEmployee && (
+                          <button
+                            type="button"
+                            onClick={() => openModal('edit-absensi', a.id)}
+                            aria-label={`Edit absensi ${pet?.nama ?? 'petugas'} tanggal ${jad?.tanggal ?? ''}`}
+                            className="w-full min-h-[44px] rounded-lg bg-slate-50 dark:bg-[#162B1F] hover:bg-slate-100 dark:hover:bg-[#1E3A2A] text-forest-800 dark:text-[#A7F3D0] border border-slate-200 dark:border-[#528066] text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                          >
+                            <EditIcon className="w-4 h-4 shrink-0" />
+                            <span>Edit Absensi</span>
+                          </button>
+                        )}
                       </div>
                     );
                   })}
@@ -404,6 +416,7 @@ export default function AbsensiPage() {
                         <th className="py-3.5 px-4">Status Kehadiran</th>
                         <th className="py-3.5 px-4">Evaluasi Waktu</th>
                         <th className="py-3.5 px-4">Keterangan</th>
+                        {!isEmployee && <th className="py-3.5 px-4 text-right">Aksi</th>}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-[#234230]">
@@ -447,6 +460,19 @@ export default function AbsensiPage() {
                             <td className="py-3.5 px-4 text-slate-700 dark:text-[#B7C9BE]">
                               {a.ket || '-'}
                             </td>
+                            {!isEmployee && (
+                              <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                                <button
+                                  type="button"
+                                  onClick={() => openModal('edit-absensi', a.id)}
+                                  aria-label={`Edit absensi ${pet?.nama ?? 'petugas'} tanggal ${jad?.tanggal ?? ''}`}
+                                  className="inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-lg bg-slate-100 dark:bg-[#162B1F] hover:bg-slate-200 dark:hover:bg-[#1E3A2A] text-forest-800 dark:text-[#A7F3D0] border border-slate-200 dark:border-[#528066] text-xs font-bold transition-colors"
+                                >
+                                  <EditIcon className="w-3.5 h-3.5 shrink-0" />
+                                  <span>Edit</span>
+                                </button>
+                              </td>
+                            )}
                           </tr>
                         );
                       })}

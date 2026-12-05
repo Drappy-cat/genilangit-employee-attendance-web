@@ -88,6 +88,13 @@ export function AllModals() {
       {activeModal === 'absensi' && (
         <AbsensiModal key={preselectedJadwalId ?? 'new'} onClose={closeModal} />
       )}
+      {activeModal === 'edit-absensi' && (
+        <EditAbsensiModal
+          key={preselectedJadwalId ?? 'edit'}
+          absensiId={preselectedJadwalId}
+          onClose={closeModal}
+        />
+      )}
       {activeModal === 'penugasan' && <PenugasanModal onClose={closeModal} />}
       {activeModal === 'access-sync' && <AccessSyncModal onClose={closeModal} />}
     </>
@@ -463,6 +470,99 @@ function JadwalModal({ onClose }: { onClose: () => void }) {
   );
 }
 
+function AttendanceFields({
+  idPrefix,
+  status,
+  onStatusChange,
+  masuk,
+  onMasukChange,
+  keluar,
+  onKeluarChange,
+  ket,
+  onKetChange,
+  keluarHint,
+}: {
+  idPrefix: string;
+  status: AbsensiStatus;
+  onStatusChange: (nextStatus: AbsensiStatus) => void;
+  masuk: string;
+  onMasukChange: (val: string) => void;
+  keluar: string;
+  onKeluarChange: (val: string) => void;
+  ket: string;
+  onKetChange: (val: string) => void;
+  keluarHint?: string;
+}) {
+  return (
+    <>
+      <div>
+        <label htmlFor={`${idPrefix}-status`} className={LABEL_CLASS}>
+          Status Kehadiran *
+        </label>
+        <select
+          id={`${idPrefix}-status`}
+          required
+          value={status}
+          onChange={(e) => onStatusChange(e.target.value as AbsensiStatus)}
+          className={`${INPUT_CLASS} font-bold`}
+        >
+          <option value="Hadir">Hadir</option>
+          <option value="Izin">Izin</option>
+          <option value="Sakit">Sakit</option>
+        </select>
+      </div>
+
+      {status === 'Hadir' && (
+        <div className="space-y-1.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label htmlFor={`${idPrefix}-in`} className={LABEL_CLASS}>
+                Jam Masuk
+              </label>
+              <input
+                id={`${idPrefix}-in`}
+                type="time"
+                value={masuk}
+                onChange={(e) => onMasukChange(e.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
+            <div>
+              <label htmlFor={`${idPrefix}-out`} className={LABEL_CLASS}>
+                Jam Keluar
+              </label>
+              <input
+                id={`${idPrefix}-out`}
+                type="time"
+                value={keluar}
+                onChange={(e) => onKeluarChange(e.target.value)}
+                className={INPUT_CLASS}
+              />
+            </div>
+          </div>
+          {keluarHint && (
+            <p className="text-[11px] text-slate-600 dark:text-[#B7C9BE]">{keluarHint}</p>
+          )}
+        </div>
+      )}
+
+      <div>
+        <label htmlFor={`${idPrefix}-ket`} className={LABEL_CLASS}>
+          Catatan atau Alasan
+        </label>
+        <input
+          id={`${idPrefix}-ket`}
+          type="text"
+          value={ket}
+          onChange={(e) => onKetChange(e.target.value)}
+          placeholder="Alasan izin atau catatan tambahan"
+          className={INPUT_CLASS}
+        />
+      </div>
+    </>
+  );
+}
+
 function AbsensiModal({ onClose }: { onClose: () => void }) {
   const { db, lookups, addAbsensi } = useHris();
   const { preselectedJadwalId } = useHrisOverlay();
@@ -528,71 +628,114 @@ function AbsensiModal({ onClose }: { onClose: () => void }) {
           )}
         </div>
 
-        <div>
-          <label htmlFor="m-absen-status" className={LABEL_CLASS}>
-            Status Kehadiran *
-          </label>
-          <select
-            id="m-absen-status"
-            required
-            value={status}
-            onChange={(e) => setStatus(e.target.value as AbsensiStatus)}
-            className={`${INPUT_CLASS} font-bold`}
-          >
-            <option value="Hadir">Hadir</option>
-            <option value="Izin">Izin</option>
-            <option value="Sakit">Sakit</option>
-          </select>
-        </div>
-
-        {status === 'Hadir' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="m-absen-in" className={LABEL_CLASS}>
-                Jam Masuk
-              </label>
-              <input
-                id="m-absen-in"
-                type="time"
-                value={masuk}
-                onChange={(e) => setMasuk(e.target.value)}
-                className={INPUT_CLASS}
-              />
-            </div>
-            <div>
-              <label htmlFor="m-absen-out" className={LABEL_CLASS}>
-                Jam Keluar
-              </label>
-              <input
-                id="m-absen-out"
-                type="time"
-                value={keluar}
-                onChange={(e) => setKeluar(e.target.value)}
-                className={INPUT_CLASS}
-              />
-            </div>
-          </div>
-        )}
-
-        <div>
-          <label htmlFor="m-absen-ket" className={LABEL_CLASS}>
-            Catatan atau Alasan
-          </label>
-          <input
-            id="m-absen-ket"
-            type="text"
-            value={ket}
-            onChange={(e) => setKet(e.target.value)}
-            placeholder="Alasan izin atau catatan tambahan"
-            className={INPUT_CLASS}
-          />
-        </div>
+        <AttendanceFields
+          idPrefix="m-absen"
+          status={status}
+          onStatusChange={setStatus}
+          masuk={masuk}
+          onMasukChange={setMasuk}
+          keluar={keluar}
+          onKeluarChange={setKeluar}
+          ket={ket}
+          onKetChange={setKet}
+        />
 
         <ModalFormActions
           onClose={onClose}
           submitting={submitting}
           submitLabel="Simpan Absensi"
           submitDisabled={availableJadwals.length === 0}
+        />
+      </form>
+    </Modal>
+  );
+}
+
+function EditAbsensiModal({
+  absensiId,
+  onClose,
+}: {
+  absensiId: number | null;
+  onClose: () => void;
+}) {
+  const { db, lookups, updateAbsensi } = useHris();
+  const target = absensiId ? db.absensi.find((a) => a.id === absensiId) : undefined;
+  const jad = target ? lookups.jadwalById.get(target.jadwalId) : undefined;
+  const pet = jad ? lookups.petugasById.get(jad.petugasId) : undefined;
+  const shf = jad ? lookups.shiftById.get(jad.shiftId) : undefined;
+
+  const [status, setStatus] = useState<AbsensiStatus>(target?.status ?? 'Hadir');
+  const [masuk, setMasuk] = useState(target?.masuk || shf?.mulai || '07:00');
+  const [keluar, setKeluar] = useState(target?.keluar || '');
+  const [ket, setKet] = useState(target?.ket || '');
+  const { submitting, formError, setFormError, execute } = useModalSubmit(onClose);
+
+  function handleStatusChange(nextStatus: AbsensiStatus) {
+    setStatus(nextStatus);
+    if (nextStatus === 'Hadir' && !masuk) {
+      setMasuk(shf?.mulai || '07:00');
+    }
+  }
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!target) {
+      setFormError('Data absensi tidak ditemukan.');
+      return;
+    }
+    if (status === 'Hadir' && !masuk.trim()) {
+      setFormError('Jam masuk wajib diisi untuk status Hadir.');
+      return;
+    }
+    void execute(
+      () =>
+        updateAbsensi(target.id, {
+          status,
+          masuk: status === 'Hadir' ? masuk : '',
+          keluar: status === 'Hadir' ? keluar : '',
+          ket: ket.trim(),
+        }),
+      'Gagal memperbarui data absensi.'
+    );
+  }
+
+  return (
+    <Modal open title="Edit Catatan Absensi" onClose={onClose} maxWidthClass="max-w-md">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <FormErrorAlert message={formError} />
+        {!target ? (
+          <p className="p-3 text-xs bg-rose-50 dark:bg-[#3B0D18] border border-rose-300 dark:border-rose-700 rounded-lg text-rose-900 dark:text-[#FECDD3]">
+            Catatan absensi tidak ditemukan atau sudah dihapus.
+          </p>
+        ) : (
+          <div className="p-3 rounded-lg bg-[#fafbfa] dark:bg-[#162B1F] border border-slate-200 dark:border-[#234230] text-xs space-y-0.5">
+            <p className="font-bold text-slate-900 dark:text-[#F1F5F3]">
+              {pet?.nama ?? 'Petugas'}
+            </p>
+            <p className="text-slate-600 dark:text-[#B7C9BE] font-mono tabular-nums">
+              {jad?.tanggal ?? '-'} | {shf ? `${shf.nama} (${shf.mulai} - ${shf.selesai})` : '-'}
+            </p>
+          </div>
+        )}
+
+        <AttendanceFields
+          idPrefix="m-edit-absen"
+          status={status}
+          onStatusChange={handleStatusChange}
+          masuk={masuk}
+          onMasukChange={setMasuk}
+          keluar={keluar}
+          onKeluarChange={setKeluar}
+          ket={ket}
+          onKetChange={setKet}
+          keluarHint="Kosongkan jam keluar jika petugas masih bertugas atau belum pulang."
+        />
+
+        <ModalFormActions
+          onClose={onClose}
+          submitting={submitting}
+          submitLabel="Simpan Perubahan"
+          submitDisabled={!target}
         />
       </form>
     </Modal>

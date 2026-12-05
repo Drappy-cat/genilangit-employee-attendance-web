@@ -69,6 +69,34 @@ export function hasAttendanceForSchedule(absensiList: Absensi[], jadwalId: numbe
   return absensiList.some((a) => a.jadwalId === jadwalId);
 }
 
+/**
+ * Validates and builds an updated attendance row while preserving 1:1 jadwalId binding.
+ */
+export function buildUpdatedAbsensiRecord(
+  existing: Absensi,
+  patch: {
+    status: AbsensiStatus;
+    masuk: string;
+    keluar: string;
+    ket: string;
+  }
+): Absensi {
+  const trimmedMasuk = patch.masuk.trim();
+  const trimmedKeluar = patch.keluar.trim();
+  if (patch.status === 'Hadir' && !trimmedMasuk) {
+    throw new Error('Jam masuk wajib diisi untuk status Hadir.');
+  }
+
+  return {
+    id: existing.id,
+    jadwalId: existing.jadwalId,
+    status: patch.status,
+    masuk: patch.status === 'Hadir' ? formatTimeShort(trimmedMasuk) : '',
+    keluar: patch.status === 'Hadir' && trimmedKeluar ? formatTimeShort(trimmedKeluar) : '',
+    ket: patch.ket.trim(),
+  };
+}
+
 export function evaluateAttendancePunctuality(
   absensi: Absensi,
   shift: Shift | undefined

@@ -196,13 +196,13 @@ const ADMIN_STEPS: GuideStep[] = [
   },
   {
     stepNumber: 6,
-    title: 'Lengkapi Absensi & Cek Jadwal Terlewat',
+    title: 'Lengkapi & Edit Catatan Absensi',
     summary:
-      'Admin SDM memantau semua catatan absensi harian serta menindaklanjuti jadwal yang belum diisi.',
+      'Admin SDM memantau seluruh catatan kehadiran, menindaklanjuti jadwal terlewat, dan memperbarui data bila ada koreksi.',
     bullets: [
       'Kotak peringatan kuning di atas menampilkan daftar jadwal lalu yang belum memiliki catatan kehadiran.',
-      'Klik tombol Cek & Catat Status pada baris petugas terkait untuk mengisi Hadir, Izin, Sakit, atau Alpa.',
-      'Gunakan + Catat Absensi untuk input manual oleh Admin, serta filter tanggal dan Unduh Excel (CSV) saat memeriksa keterlambatan.',
+      'Klik tombol Cek & Catat Status untuk mengisi jadwal yang belum diabsen (Hadir, Izin, atau Sakit), atau tekan tombol Edit pada baris riwayat untuk mengubah jam masuk, jam keluar, status, dan keterangan.',
+      'Gunakan Catat Absensi untuk input manual serta penyaring tanggal dan Unduh Excel (CSV) saat memeriksa keterlambatan.',
     ],
     tip: 'Setiap jadwal hanya terhubung ke satu data absensi sehingga tidak terjadi catatan ganda.',
     imageSrc: '/images/panduan/11-admin-absensi.png',
@@ -547,8 +547,8 @@ export default function PanduanPage() {
                   dari 4 angka terakhir nomor HP. Hubungi Admin SDM untuk mengecek nomor HP yang terdaftar di menu Data Petugas.
                 </li>
                 <li>
-                  <strong className="text-slate-900 dark:text-[#F1F5F3]">Salah tekan jam masuk atau jadwal?</strong>{' '}
-                  Laporkan kepada Admin SDM agar catatan kehadiran yang belum lengkap atau jadwal terkait dapat disesuaikan dari panel Admin.
+                  <strong className="text-slate-900 dark:text-[#F1F5F3]">Salah tekan jam masuk atau status?</strong>{' '}
+                  Laporkan kepada Admin SDM agar status kehadiran, jam masuk/keluar, maupun catatan dapat diperbarui lewat tombol Edit di menu Absensi &amp; Kehadiran.
                 </li>
                 <li>
                   <strong className="text-slate-900 dark:text-[#F1F5F3]">Kenapa tombol Admin tidak terlihat?</strong>{' '}

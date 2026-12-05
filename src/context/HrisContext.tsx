@@ -12,6 +12,7 @@ import React, {
 import { createDefaultDatabase } from '@/data/seed';
 import {
   buildCsvContent,
+  buildUpdatedAbsensiRecord,
   evaluateAttendancePunctuality,
   executeCopyScheduleBatch,
   formatPosKeterangan,
@@ -34,6 +35,7 @@ import {
   replaceFullDatasetInStore,
   saveLocalDatabase,
   updateAbsensiCheckoutInStore,
+  updateAbsensiInStore,
   updatePenugasanStatusInStore,
   updatePetugasStatusInStore,
 } from '@/lib/repository';
@@ -59,6 +61,7 @@ export type ActiveModalType =
   | 'shift'
   | 'jadwal'
   | 'absensi'
+  | 'edit-absensi'
   | 'penugasan'
   | 'access-sync';
 
@@ -102,6 +105,10 @@ interface HrisContextValue {
   addJadwal: (input: Omit<Jadwal, 'id'>) => Promise<void>;
   deleteJadwal: (jadwalId: number) => void;
   addAbsensi: (input: Omit<Absensi, 'id'>) => Promise<void>;
+  updateAbsensi: (
+    absensiId: number,
+    patch: { status: AbsensiStatus; masuk: string; keluar: string; ket: string }
+  ) => Promise<void>;
   checkoutAbsensi: (absensiId: number, jamKeluar: string) => Promise<void>;
   submitSelfAttendance: (input: {
     petugasId: number;
@@ -419,6 +426,26 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
     [persistLocal, showToast]
   );
 
+  const updateAbsensi = useCallback(
+    async (
+      absensiId: number,
+      patch: { status: AbsensiStatus; masuk: string; keluar: string; ket: string }
+    ) => {
+      const existing = dbRef.current.absensi.find((a) => a.id === absensiId);
+      if (!existing) {
+        throw new Error('Catatan absensi tidak ditemukan.');
+      }
+      const updated = buildUpdatedAbsensiRecord(existing, patch);
+      await updateAbsensiInStore(modeRef.current, absensiId, updated);
+      persistLocal((prev) => ({
+        ...prev,
+        absensi: prev.absensi.map((a) => (a.id === absensiId ? updated : a)),
+      }));
+      showToast('Perubahan data absensi berhasil disimpan.', 'success');
+    },
+    [persistLocal, showToast]
+  );
+
   const submitSelfAttendance = useCallback(
     async (input: {
       petugasId: number;
@@ -665,6 +692,7 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
       addJadwal,
       deleteJadwal,
       addAbsensi,
+      updateAbsensi,
       checkoutAbsensi,
       submitSelfAttendance,
       copySchedulesFromDate,
@@ -697,6 +725,7 @@ export function HrisProvider({ children }: { children: React.ReactNode }) {
       addJadwal,
       deleteJadwal,
       addAbsensi,
+      updateAbsensi,
       checkoutAbsensi,
       submitSelfAttendance,
       copySchedulesFromDate,

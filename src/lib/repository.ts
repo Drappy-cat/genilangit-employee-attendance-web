@@ -345,6 +345,28 @@ export async function updateAbsensiCheckoutInStore(
   assertNoError(error);
 }
 
+/**
+ * Updates an existing attendance record (status, check-in/out times, and note) in Supabase.
+ */
+export async function updateAbsensiInStore(
+  mode: StorageMode,
+  absensiId: number,
+  patch: Pick<Absensi, 'status' | 'masuk' | 'keluar' | 'ket'>
+): Promise<void> {
+  if (mode !== 'supabase') return;
+  const supabase = requireSupabase();
+  const { error } = await supabase
+    .from('absensi')
+    .update({
+      status: patch.status,
+      jam_masuk: patch.status === 'Hadir' && patch.masuk ? patch.masuk : null,
+      jam_keluar: patch.status === 'Hadir' && patch.keluar ? patch.keluar : null,
+      keterangan: patch.ket,
+    })
+    .eq('id', absensiId);
+  assertNoError(error);
+}
+
 export async function insertPenugasan(
   mode: StorageMode,
   currentDb: HrisDatabase,

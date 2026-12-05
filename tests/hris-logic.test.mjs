@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   buildCsvContent,
   buildParkZonePlacements,
+  buildUpdatedAbsensiRecord,
   buildWeekDateRange,
   computeShiftDurationLabel,
   evaluateAttendancePunctuality,
@@ -379,4 +380,56 @@ test('parseExplicitZoneName and buildParkZonePlacements map today assignments an
   assert.equal(gardu.hadirCount, 1);
   assert.equal(loket.standbyStaff.length, 1);
   assert.equal(loket.standbyStaff[0].petugas.nama, 'Dewi');
+});
+
+test('buildUpdatedAbsensiRecord validates Hadir clock-in and clears times for Izin/Sakit', () => {
+  const original = {
+    id: 5,
+    jadwalId: 12,
+    masuk: '07:20:00',
+    keluar: '14:05:00',
+    status: 'Hadir',
+    ket: '[Pos: Loket Utama]',
+  };
+
+  const updatedHadir = buildUpdatedAbsensiRecord(original, {
+    status: 'Hadir',
+    masuk: '06:58',
+    keluar: '14:15',
+    ket: '  Koreksi jam oleh Admin  ',
+  });
+  assert.deepEqual(updatedHadir, {
+    id: 5,
+    jadwalId: 12,
+    masuk: '06:58',
+    keluar: '14:15',
+    status: 'Hadir',
+    ket: 'Koreksi jam oleh Admin',
+  });
+
+  const switchedToIzin = buildUpdatedAbsensiRecord(original, {
+    status: 'Izin',
+    masuk: '07:20',
+    keluar: '14:05',
+    ket: 'Izin urusan keluarga',
+  });
+  assert.deepEqual(switchedToIzin, {
+    id: 5,
+    jadwalId: 12,
+    masuk: '',
+    keluar: '',
+    status: 'Izin',
+    ket: 'Izin urusan keluarga',
+  });
+
+  assert.throws(
+    () =>
+      buildUpdatedAbsensiRecord(original, {
+        status: 'Hadir',
+        masuk: '   ',
+        keluar: '',
+        ket: '',
+      }),
+    /Jam masuk wajib diisi/i
+  );
 });
